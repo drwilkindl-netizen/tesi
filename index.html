@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>W(tesis) · APA 7 / Vancouver + 100 Diapositivas</title>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #0ea5e9;
+      --green: #22c55e;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --slide-bg: #ffffff;
+      --slide-text: #0f172a;
+      --slide-accent: #0f766e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 0.98rem; margin-right: auto; }
+    .brand span { color: var(--green); }
+
+    input, select, button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      min-height: 38px;
+    }
+    input[type="text"], input[type="tel"], input[type="url"] { flex: 1; min-width: 130px; }
+    input[type="number"] { width: 68px; text-align: center; padding: 6px 4px; min-height: 34px; font-size: 0.82rem; }
+    button { font-weight: 700; cursor: pointer; }
+    button:active { transform: scale(0.98); }
+
+    .btn-share-top { background: linear-gradient(135deg, #06b6d4, #0ea5e9); color: #041320; border: none; padding: 6px 11px; min-height: 36px; }
+    .btn-pres-top  { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border: none; padding: 6px 11px; min-height: 36px; }
+    .btn-menu-box  { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; padding: 8px 14px; font-weight: 800; }
+
+    #functionsPanel { display: none; flex-direction: column; gap: 8px; padding-top: 4px; }
+    #functionsPanel.open { display: flex; }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 900px) { .cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .btn-apply     { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; border: none; }
+    .btn-apa       { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #041320; border: none; }
+    .btn-vancouver { background: linear-gradient(135deg, #2dd4bf, #0d9488); color: #042f2e; border: none; }
+    .btn-download  { background: linear-gradient(135deg, #818cf8, #4f46e5); color: #fff; border: none; }
+    .btn-reset     { background: linear-gradient(135deg, #fbbf24, #d97706); color: #271500; border: none; }
+    .btn-delete    { background: linear-gradient(135deg, #f87171, #dc2626); color: #fff; border: none; }
+    .btn-restore   { background: linear-gradient(135deg, #c084fc, #7e22ce); color: #fff; border: none; }
+    .btn-wa        { background: linear-gradient(135deg, #4ade80, #15803d); color: #052e16; border: none; }
+    .btn-img       { background: linear-gradient(135deg, #f472b6, #db2777); color: #fff; border: none; }
+    .btn-search    { background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff; border: none; }
+    .btn-off       { background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; border: none; }
+
+    details.drawer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    details.drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.drawer > summary::-webkit-details-marker { display: none; }
+    details.drawer > summary::after { content: "▾"; color: var(--muted); }
+    details.drawer[open] > summary::after { content: "▴"; }
+    .drawer-body {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .param-group { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+
+    .audio-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .audio-wrap audio { width: 100%; height: 36px; border-radius: 8px; }
+    .station-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      min-height: 30px;
+    }
+    .chip.active { border-color: var(--green); background: rgba(34, 197, 94, 0.16); color: #86efac; }
+
+    .stage { flex: 1; padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+    #editor {
+      background: var(--slide-bg);
+      color: var(--slide-text);
+      width: 21.59cm;
+      max-width: 100%;
+      min-height: 27.94cm;
+      margin: 0 auto;
+      padding: 2.54cm;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.35);
+      outline: none;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 2;
+      text-align: left;
+    }
+    #editor h1, #editor h1 * { font-weight: 700 !important; text-indent: 0 !important; margin: 0 !important; font-size: 12pt !important; text-align: center !important; color: var(--slide-accent); }
+    #editor h2, #editor h2 * { font-weight: 700 !important; text-indent: 0 !important; margin: 0 !important; font-size: 12pt !important; text-align: left !important; color: var(--slide-accent); }
+    #editor h3, #editor h3 * { font-weight: 700 !important; font-style: italic !important; text-indent: 0 !important; margin: 0 !important; font-size: 12pt !important; text-align: left !important; }
+    #editor p { margin: 0; padding: 0; text-indent: 1.27cm; text-align: left; }
+    #editor img { display: block; max-width: 85%; max-height: 320px; width: auto; height: auto; margin: 14px auto; border-radius: 8px; text-indent: 0; object-fit: contain; }
+
+    .slides-bar {
+      width: min(1060px, 100%);
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slides-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .slide-canvas {
+      background: var(--slide-bg);
+      color: var(--slide-text);
+      border-top: 8px solid var(--slide-accent);
+      border-radius: 12px;
+      padding: 28px 34px;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .slide-title { font-size: 1.35rem; font-weight: 800; color: var(--slide-accent); margin: 0; text-align: center; }
+    .slide-lines { margin: 0; padding-left: 22px; font-size: 1.08rem; line-height: 1.65; }
+    .slide-lines li { margin-bottom: 6px; }
+    .slide-img-wrap { display: flex; justify-content: center; align-items: center; }
+    .slide-img-wrap img { max-width: 70%; max-height: 210px; width: auto; height: auto; object-fit: contain; border-radius: 8px; }
+    .slide-foot { display: flex; justify-content: space-between; font-size: 0.82rem; opacity: 0.72; }
+
+    .pres-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: #020617;
+      display: none;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+    }
+    .pres-overlay.open { display: flex; }
+    .pres-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .pres-stage { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .pres-stage .slide-canvas { width: min(980px, 100%); min-height: min(74dvh, 620px); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+    }
+    .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .img-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .img-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+    .img-card img { width: 100%; height: 100px; object-fit: cover; border-radius: 6px; }
+    .trash-list { overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+    .trash-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .trash-meta small { display: block; color: var(--muted); font-size: 0.76rem; }
+
+    .status {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    @media print {
+      @page { size: letter portrait; margin: 2.54cm; }
+      .top, .slides-bar, .status, .modal, .pres-overlay { display: none !important; }
+      .stage { padding: 0; }
+      #editor { box-shadow: none; border-radius: 0; padding: 0; min-height: auto; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">W<span>(tesis)</span> · APA 7 / Vancouver</div>
+      <button id="btnOpenPresentationTop" class="btn-pres-top" type="button">▶ Presentación</button>
+      <button id="btnShareTop" class="btn-share-top" type="button">📤 Compartir app</button>
+      <button id="btnToggleMiniPlay" type="button" style="min-height:36px; padding:6px 10px;">📻 Emisora</button>
+      <button id="btnMiniOff" class="btn-off" type="button" style="min-height:36px; padding:6px 10px; display:none;">⏹ Apagar</button>
+      <button id="btnToggleFunctions" class="btn-menu-box" type="button" aria-expanded="false">Funciones ▾</button>
+    </div>
+
+    <div id="functionsPanel">
+      <div class="cmd-grid">
+        <button id="cmdApply" class="btn-apply">Aplicar</button>
+        <button id="cmdApplyApa" class="btn-apa">APA 7</button>
+        <button id="cmdApplyVancouver" class="btn-vancouver">Vancouver</button>
+        <button id="cmdDownload" class="btn-download">Descargar</button>
+        <button id="cmdReset" class="btn-reset">Reiniciar</button>
+        <button id="cmdDelete" class="btn-delete">Borrar</button>
+        <button id="cmdRestore" class="btn-restore">Recuperar</button>
+      </div>
+
+      <div class="top-row">
+        <input id="docTitle" type="text" value="Documento" placeholder="Nombre del archivo" />
+        <select id="formatMode" aria-label="Formato a aplicar">
+          <option value="apa7" selected>Formato: APA 7</option>
+          <option value="vancouver">Formato: Vancouver</option>
+          <option value="carta">Formato: Carta (21.59 × 27.94 cm)</option>
+          <option value="oficio">Formato: Oficio (21.59 × 33.02 cm)</option>
+          <option value="legal">Formato: Legal (21.59 × 35.56 cm)</option>
+          <option value="a4">Formato: A4 (21.0 × 29.7 cm)</option>
+          <option value="ejecutivo">Formato: Ejecutivo (18.42 × 26.67 cm)</option>
+          <option value="tabloide">Formato: Tabloide (27.94 × 43.18 cm)</option>
+          <option value="manual">Formato: Manual</option>
+        </select>
+        <select id="templateTheme" aria-label="Color de plantilla">
+          <option value="clasica" selected>Plantilla: Clásica (Verde azulado)</option>
+          <option value="azul">Plantilla: Azul médico</option>
+          <option value="vino">Plantilla: Vino / Borgoña</option>
+          <option value="esmeralda">Plantilla: Esmeralda</option>
+          <option value="oscuro">Plantilla: Oscura elegante</option>
+        </select>
+        <select id="exportExt" aria-label="Formato de descarga">
+          <option value="docx">Word (.docx)</option>
+          <option value="pdf">PDF (.pdf)</option>
+        </select>
+        <button type="button" class="btn-img" onclick="document.getElementById('imageFile').click()">🖼 Imagen</button>
+        <button id="btnOpenImgSearch" type="button" class="btn-search">🌐 Buscar imagen</button>
+        <button id="btnOpenSendModal" class="btn-wa" type="button">WhatsApp</button>
+        <button id="btnShareApp" type="button">Enlace</button>
+      </div>
+
+      <details class="drawer">
+        <summary>Márgenes, Papel y Parámetros (APA 7 / Vancouver / Word)</summary>
+        <div class="drawer-body">
+          <span class="param-group">Ancho <input id="pWidth" type="number" step="0.01" min="10" max="45" value="21.59" />cm</span>
+          <span class="param-group">Alto <input id="pHeight" type="number" step="0.01" min="10" max="50" value="27.94" />cm</span>
+          <span class="param-group">Sup <input id="mTop" type="number" step="0.01" min="0.5" max="6" value="2.54" />cm</span>
+          <span class="param-group">Inf <input id="mBottom" type="number" step="0.01" min="0.5" max="6" value="2.54" />cm</span>
+          <span class="param-group">Izq <input id="mLeft" type="number" step="0.01" min="0.5" max="6" value="2.54" />cm</span>
+          <span class="param-group">Der <input id="mRight" type="number" step="0.01" min="0.5" max="6" value="2.54" />cm</span>
+          <span class="param-group">Sangría <input id="pIndent" type="number" step="0.01" min="0" max="4" value="1.27" />cm</span>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Tipo de letra, imágenes y edición</summary>
+        <div class="drawer-body">
+          <select id="fontFamily" aria-label="Tipo de letra">
+            <option value='"Times New Roman", Times, serif' selected>Times New Roman</option>
+            <option value='Arial, Helvetica, sans-serif'>Arial</option>
+            <option value='Calibri, "Segoe UI", sans-serif'>Calibri</option>
+            <option value='Georgia, "Times New Roman", serif'>Georgia</option>
+            <option value='Verdana, Geneva, sans-serif'>Verdana</option>
+            <option value='Tahoma, Geneva, sans-serif'>Tahoma</option>
+            <option value='"Courier New", Courier, monospace'>Courier New</option>
+          </select>
+          <select id="fontSize" aria-label="Tamaño de letra">
+            <option value="10pt">10 pt</option>
+            <option value="11pt">11 pt</option>
+            <option value="12pt" selected>12 pt</option>
+            <option value="13pt">13 pt</option>
+            <option value="14pt">14 pt</option>
+            <option value="16pt">16 pt</option>
+          </select>
+          <select id="lineHeight" aria-label="Interlineado">
+            <option value="1.15">Interlineado 1.15</option>
+            <option value="1.5">Interlineado 1.5</option>
+            <option value="2" selected>Interlineado 2.0 (Doble)</option>
+          </select>
+          <button onclick="fmt('bold')"><b>B</b></button>
+          <button onclick="fmt('italic')"><i>I</i></button>
+          <button onclick="fmt('underline')"><u>U</u></button>
+          <button onclick="fmt('formatBlock','H2')">Nivel 2</button>
+          <button onclick="fmt('formatBlock','H3')">Nivel 3</button>
+          <input id="imageFile" type="file" accept="image/*" multiple hidden />
+          <button type="button" onclick="document.getElementById('importFile').click()">Abrir .docx</button>
+          <input id="importFile" type="file" accept=".docx" hidden />
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Envío manual a WhatsApp (PDF / Word)</summary>
+        <div class="drawer-body">
+          <input id="waPhone" type="tel" placeholder="Tel WhatsApp (opcional)" style="min-width:140px;" />
+          <select id="waFormat" aria-label="Formato para convertir y enviar">
+            <option value="pdf">Convertir a PDF (.pdf)</option>
+            <option value="docx">Convertir a Word (.docx)</option>
+          </select>
+          <button id="btnOpenSendModalDrawer" class="btn-wa">Convertir y enviar (Opciones)</button>
+        </div>
+      </details>
+
+      <details class="drawer" id="audioDrawer">
+        <summary>Música y Emisora (Sintonizador Automático)</summary>
+        <div class="drawer-body">
+          <div class="audio-wrap">
+            <div class="top-row">
+              <button id="btnAutoTune" type="button" class="btn-apply">🔄 Auto-sintonizar</button>
+              <button id="btnNextStation" type="button">⏭ Siguiente</button>
+              <select id="countrySelect" aria-label="País de emisoras">
+                <option value="DO" selected>República Dominicana</option>
+                <option value="US">Estados Unidos</option>
+                <option value="ES">España</option>
+                <option value="MX">México</option>
+                <option value="PR">Puerto Rico</option>
+                <option value="">Todas (Global)</option>
+              </select>
+            </div>
+            <div class="top-row">
+              <input id="stationSearch" type="text" placeholder="Buscar emisora o género..." />
+              <button id="btnSearchStations" type="button">Buscar</button>
+            </div>
+            <div class="top-row">
+              <input id="audioUrlInput" type="url" placeholder="O pega URL directa de emisora/MP3..." />
+              <button id="btnLoadAudioUrl" type="button">Sintonizar URL</button>
+            </div>
+            <div class="top-row">
+              <button type="button" onclick="document.getElementById('audioFileInput').click()">Cargar música local (.mp3/.wav/.m4a)</button>
+              <input id="audioFileInput" type="file" accept="audio/*" hidden />
+              <span id="nowPlaying" style="font-size:0.78rem; color:var(--muted);">Emisora apagada</span>
+            </div>
+            <audio id="mediaPlayer" controls preload="none"></audio>
+            <div class="station-chips" id="stationList"></div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div id="editor" contenteditable="true" spellcheck="true" lang="es">
+      <h1><b>Título del Documento</b></h1>
+      <p>Configuración APA 7.ª edición predeterminada: papel carta (21.59 × 27.94 cm), márgenes de 2.54 cm, Times New Roman 12 pt, interlineado doble (2.0), sangría de 1.27 cm.</p>
+    </div>
+
+    <section class="slides-bar" aria-label="Diapositivas (máximo 100)">
+      <div class="slides-controls">
+        <button id="btnBuildSlides" class="btn-apply" type="button">📑 Distribuir en diapositivas (5 líneas máx.)</button>
+        <button id="btnPrevSlide" type="button">◀ Anterior</button>
+        <strong id="slideCounter">Diapositiva 1 / 1 (máx. 100)</strong>
+        <button id="btnNextSlide" type="button">Siguiente ▶</button>
+        <button id="btnAddSlide" type="button">+ Nueva</button>
+        <button id="btnEnterPresentation" class="btn-pres-top" type="button">▶ Modo presentación</button>
+      </div>
+      <div id="slidePreviewMount"></div>
+    </section>
+  </main>
+
+  <footer class="status">
+    <span id="stats">0 palabras · 0 img</span>
+    <span id="msg">Predeterminado: APA 7 · Hasta 100 diapositivas</span>
+  </footer>
+
+  <div id="presOverlay" class="pres-overlay" role="dialog" aria-modal="true" aria-label="Modo presentación">
+    <div class="pres-top">
+      <strong id="presCounter">Diapositiva 1 / 1</strong>
+      <div class="top-row">
+        <button id="presPrev" type="button">◀ Anterior</button>
+        <button id="presNext" type="button">Siguiente ▶</button>
+        <button id="presExit" class="btn-delete" type="button">✕ Salir</button>
+      </div>
+    </div>
+    <div class="pres-stage" id="presMount"></div>
+  </div>
+
+  <div id="imgSearchModal" class="modal" role="dialog" aria-modal="true" aria-label="Buscar imagen en Internet">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Buscar imagen en Internet</strong>
+        <button id="closeImgSearch">Cerrar</button>
+      </div>
+      <div class="top-row">
+        <input id="imgQueryInput" type="text" placeholder="Ej. anatomía corazón, medicina, hospital..." />
+        <button id="btnDoImgSearch" class="btn-search" type="button">Buscar</button>
+      </div>
+      <div id="imgSearchStatus" style="font-size:0.82rem; color:var(--muted);">Escribe un término para buscar imágenes públicas.</div>
+      <div id="imgResults" class="img-results"></div>
+    </div>
+  </div>
+
+  <div id="sendModal" class="modal" role="dialog" aria-modal="true" aria-label="Opciones de envío y conversión">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Convertir y enviar (<span id="sendFormatLabel">PDF</span>)</strong>
+        <button id="closeSendModal">Cerrar</button>
+      </div>
+      <div id="sendStatusText" style="font-size:0.84rem; color:var(--muted);">Elige qué hacer con tu documento convertido:</div>
+      <div class="opt-grid">
+        <button id="optConvertPdf" class="btn-download">Convertir a PDF</button>
+        <button id="optConvertDocx" class="btn-apply">Convertir a Word (.docx)</button>
+        <button id="optShareFile" class="btn-wa">Enviar archivo (WhatsApp)</button>
+        <button id="optDownloadConverted">Descargar archivo</button>
+        <button id="optWaText">Abrir WhatsApp (Texto)</button>
+        <button id="optPrintPdf">Imprimir / Vista PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="trashModal" class="modal" role="dialog" aria-modal="true" aria-label="Archivos borrados">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Archivos borrados (recuperables)</strong>
+        <button id="closeTrash">Cerrar</button>
+      </div>
+      <div id="trashList" class="trash-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_SLIDES = 100;
+    const DOC_KEY = "wtesis_apa7_vancouver_slides100_v1";
+    const TRASH_KEY = "wtesis_word_pdf_trash_v1";
+    const DEFAULT_HTML = `<h1><b>Título del Documento</b></h1><p>Configuración APA 7.ª edición predeterminada. Escribe o pega tu contenido para distribuirlo en hasta 100 diapositivas de 5 líneas.</p>`;
+
+    const THEMES = {
+      clasica:  { bg: "#ffffff", text: "#0f172a", accent: "#0f766e" },
+      azul:     { bg: "#f8fafc", text: "#0f172a", accent: "#1d4ed8" },
+      vino:     { bg: "#fffbfb", text: "#1f1418", accent: "#9f1239" },
+      esmeralda:{ bg: "#f7fef9", text: "#052e16", accent: "#15803d" },
+      oscuro:   { bg: "#0f172a", text: "#f8fafc", accent: "#38bdf8" }
+    };
+
+    const PRESETS = {
+      apa7:      { width: 21.59, height: 27.94, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 1.27, font: '"Times New Roman", Times, serif', size: "12pt", lh: "2" },
+      vancouver: { width: 21.59, height: 27.94, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 0,    font: '"Times New Roman", Times, serif', size: "12pt", lh: "2" },
+      carta:     { width: 21.59, height: 27.94, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 1.27, font: 'Calibri, "Segoe UI", sans-serif', size: "11pt", lh: "1.15" },
+      oficio:    { width: 21.59, height: 33.02, top: 2.50, bottom: 2.50, left: 3.00, right: 2.50, indentCm: 0,    font: 'Arial, Helvetica, sans-serif', size: "12pt", lh: "1.5" },
+      legal:     { width: 21.59, height: 35.56, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 1.27, font: '"Times New Roman", Times, serif', size: "12pt", lh: "1.5" },
+      a4:        { width: 21.00, height: 29.70, top: 2.50, bottom: 2.50, left: 2.50, right: 2.50, indentCm: 1.25, font: 'Calibri, "Segoe UI", sans-serif', size: "11pt", lh: "1.15" },
+      ejecutivo: { width: 18.42, height: 26.67, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 1.27, font: 'Calibri, "Segoe UI", sans-serif', size: "11pt", lh: "1.15" },
+      tabloide:  { width: 27.94, height: 43.18, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54, indentCm: 1.27, font: 'Arial, Helvetica, sans-serif', size: "12pt", lh: "1.5" }
+    };
+
+    const ORTHO_MAP = [
+      [/\barticulo\b/gi, "artículo"], [/\barticulos\b/gi, "artículos"], [/\banalisis\b/gi, "análisis"],
+      [/\baplicacion\b/gi, "aplicación"], [/\bbibliografia\b/gi, "bibliografía"], [/\bcapitulo\b/gi, "capítulo"],
+      [/\bclasificacion\b/gi, "clasificación"], [/\bclinica\b/gi, "clínica"], [/\bclinico\b/gi, "clínico"],
+      [/\bconclusion\b/gi, "conclusión"], [/\bconclusiones\b/gi, "conclusiones"], [/\bdefinicion\b/gi, "definición"],
+      [/\bdiagnostico\b/gi, "diagnóstico"], [/\bdiscusion\b/gi, "discusión"], [/\bedicion\b/gi, "edición"],
+      [/\bevaluacion\b/gi, "evaluación"], [/\bevidencia\b/gi, "evidencia"], [/\bhotesis\b/gi, "hipótesis"],
+      [/\bindice\b/gi, "índice"], [/\binvestigacion\b/gi, "investigación"], [/\bjustificacion\b/gi, "justificación"],
+      [/\bmetodologia\b/gi, "metodología"], [/\bmetodo\b/gi, "método"], [/\bmetodos\b/gi, "métodos"],
+      [/\bmuestra\b/gi, "muestra"], [/\bobjetivo\b/gi, "objetivo"], [/\bpoblacion\b/gi, "población"],
+      [/\bpractica\b/gi, "práctica"], [/\bprevencion\b/gi, "prevención"], [/\bresultado\b/gi, "resultado"],
+      [/\bresultados\b/gi, "resultados"], [/\brevision\b/gi, "revisión"], [/\bsalud\b/gi, "salud"],
+      [/\bsegun\b/gi, "según"], [/\bsintesis\b/gi, "síntesis"], [/\btecnica\b/gi, "técnica"],
+      [/\btecnicas\b/gi, "técnicas"], [/\btesis\b/gi, "tesis"], [/\btratamiento\b/gi, "tratamiento"],
+      [/\bvalidez\b/gi, "validez"], [/\bvariable\b/gi, "variable"], [/\bvariables\b/gi, "variables"],
+      [/\btambien\b/gi, "también"], [/\bademas\b/gi, "además"], [/\basi\b/gi, "así"],
+      [/\bdespues\b/gi, "después"], [/\btraves\b/gi, "través"], [/\bnumero\b/gi, "número"],
+      [/\bnumeros\b/gi, "números"], [/\bpagina\b/gi, "página"], [/\bpaginas\b/gi, "páginas"],
+      [/\bmedico\b/gi, "médico"], [/\bmedicos\b/gi, "médicos"], [/\bmedica\b/gi, "médica"],
+      [/\bmedicas\b/gi, "médicas"], [/\bpatologia\b/gi, "patología"], [/\bepidemiologia\b/gi, "epidemiología"]
+    ];
+
+    function fixSpelling(text) {
+      let out = String(text || "")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s+([.,;:!?])/g, "$1")
+        .replace(/([¿¡])\s+/g, "$1");
+      for (const [rx, rep] of ORTHO_MAP) {
+        out = out.replace(rx, (m) => m === m.toUpperCase() ? rep.toUpperCase() : m[0] === m[0].toUpperCase() ? rep[0].toUpperCase() + rep.slice(1) : rep);
+      }
+      return out.trim();
+    }
+
+    const functionsPanel = document.getElementById("functionsPanel");
+    const btnToggleFunctions = document.getElementById("btnToggleFunctions");
+    const btnToggleMiniPlay = document.getElementById("btnToggleMiniPlay");
+    const btnMiniOff = document.getElementById("btnMiniOff");
+    const audioDrawer = document.getElementById("audioDrawer");
+    const mediaPlayer = document.getElementById("mediaPlayer");
+    const countrySelect = document.getElementById("countrySelect");
+    const stationSearch = document.getElementById("stationSearch");
+    const audioUrlInput = document.getElementById("audioUrlInput");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const stationList = document.getElementById("stationList");
+
+    const editor = document.getElementById("editor");
+    const docTitle = document.getElementById("docTitle");
+    const formatMode = document.getElementById("formatMode");
+    const templateTheme = document.getElementById("templateTheme");
+    const exportExt = document.getElementById("exportExt");
+    const pWidth = document.getElementById("pWidth");
+    const pHeight = document.getElementById("pHeight");
+    const mTop = document.getElementById("mTop");
+    const mBottom = document.getElementById("mBottom");
+    const mLeft = document.getElementById("mLeft");
+    const mRight = document.getElementById("mRight");
+    const pIndent = document.getElementById("pIndent");
+    const fontFamily = document.getElementById("fontFamily");
+    const fontSize = document.getElementById("fontSize");
+    const lineHeight = document.getElementById("lineHeight");
+    const waPhone = document.getElementById("waPhone");
+    const waFormat = document.getElementById("waFormat");
+    const msgEl = document.getElementById("msg");
+    const statsEl = document.getElementById("stats");
+    const sendModal = document.getElementById("sendModal");
+    const sendFormatLabel = document.getElementById("sendFormatLabel");
+    const sendStatusText = document.getElementById("sendStatusText");
+    const presOverlay = document.getElementById("presOverlay");
+
+    let slides = [{ title: "Diapositiva 1", lines: ["Escribe o distribuye tu contenido (máx. 5 líneas)."], image: "" }];
+    let currentSlide = 0;
+    let convertedBlob = null, convertedExt = "pdf", convertedFilename = "Documento.pdf";
+    let stations = [], currentStationIdx = -1, isRadioStopped = true;
+
+    btnToggleFunctions.addEventListener("click", () => {
+      const open = functionsPanel.classList.toggle("open");
+      btnToggleFunctions.setAttribute("aria-expanded", String(open));
+      btnToggleFunctions.textContent = open ? "Funciones ▴" : "Funciones ▾";
+      if (!open) functionsPanel.querySelectorAll("details.drawer").forEach(d => d.removeAttribute("open"));
+    });
+
+    function applyTemplateTheme(key) {
+      const t = THEMES[key] || THEMES.clasica;
+      document.documentElement.style.setProperty("--slide-bg", t.bg);
+      document.documentElement.style.setProperty("--slide-text", t.text);
+      document.documentElement.style.setProperty("--slide-accent", t.accent);
+      renderSlidePreview();
+      persistDraft();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function setMsg(t) { msgEl.textContent = t; }
+    function safeBase() { return (docTitle.value || "Documento").trim().replace(/[^\w\-]+/g, "_") || "Documento"; }
+    function fmt(cmd, val = null) { document.execCommand(cmd, false, val); enforceTitleStyles(); persistDraft(); }
+
+    function enforceTitleStyles() {
+      editor.querySelectorAll("h1, h2, h3").forEach(h => {
+        h.style.fontWeight = "700";
+        h.style.textIndent = "0";
+        h.style.margin = "0";
+        h.style.fontSize = "12pt";
+        h.style.textAlign = h.tagName === "H1" ? "center" : "left";
+        h.style.fontStyle = h.tagName === "H3" ? "italic" : "normal";
+        const text = (h.textContent || "").trim();
+        if (text && !h.querySelector("b, strong")) h.innerHTML = `<b>${escapeHtml(text)}</b>`;
+      });
+    }
+
+    function updateStats() {
+      const txt = (editor.innerText || "").trim();
+      const words = txt ? txt.split(/\s+/).length : 0;
+      const imgs = editor.querySelectorAll("img").length;
+      statsEl.textContent = `${words} palabras · ${imgs} img · ${slides.length}/${MAX_SLIDES} diap.`;
+    }
+
+    function getParams() {
+      return {
+        width: Math.max(10, Number(pWidth.value) || 21.59),
+        height: Math.max(10, Number(pHeight.value) || 27.94),
+        top: Math.max(0.5, Number(mTop.value) || 2.54),
+        bottom: Math.max(0.5, Number(mBottom.value) || 2.54),
+        left: Math.max(0.5, Number(mLeft.value) || 2.54),
+        right: Math.max(0.5, Number(mRight.value) || 2.54),
+        indentCm: Math.max(0, Number(pIndent.value) ?? 1.27),
+        font: fontFamily.value,
+        size: fontSize.value,
+        lh: lineHeight.value
+      };
+    }
+
+    function getCleanFontName(cssFont) {
+      if (/Arial/i.test(cssFont)) return "Arial";
+      if (/Calibri/i.test(cssFont)) return "Calibri";
+      if (/Georgia/i.test(cssFont)) return "Georgia";
+      if (/Verdana/i.test(cssFont)) return "Verdana";
+      if (/Tahoma/i.test(cssFont)) return "Tahoma";
+      if (/Courier/i.test(cssFont)) return "Courier New";
+      return "Times New Roman";
+    }
+
+    function syncInputsToPreset(styleKey) {
+      const preset = PRESETS[styleKey];
+      if (!preset) return;
+      pWidth.value = preset.width; pHeight.value = preset.height;
+      mTop.value = preset.top; mBottom.value = preset.bottom;
+      mLeft.value = preset.left; mRight.value = preset.right;
+      pIndent.value = preset.indentCm; fontFamily.value = preset.font;
+      fontSize.value = preset.size; lineHeight.value = preset.lh;
+    }
+
+    function applyPageGeometry(p) {
+      editor.style.width = `${p.width}cm`;
+      editor.style.minHeight = `${p.height}cm`;
+      editor.style.padding = `${p.top}cm ${p.right}cm ${p.bottom}cm ${p.left}cm`;
+      editor.style.fontFamily = p.font;
+      editor.style.fontSize = p.size;
+      editor.style.lineHeight = p.lh;
+      editor.style.textAlign = "left";
+    }
+
+    function applySelectedFormat(overrideMode) {
+      const mode = overrideMode || formatMode.value || "apa7";
+      formatMode.value = mode;
+      if (PRESETS[mode]) syncInputsToPreset(mode);
+      const p = getParams();
+      applyPageGeometry(p);
+      const nodes = Array.from(editor.children);
+      const rebuilt = [];
+      nodes.forEach((el, i) => {
+        const img = el.tagName === "IMG" ? el : el.querySelector("img");
+        if (img) { rebuilt.push(`<img src="${img.getAttribute("src")}" alt="${escapeHtml(img.alt || "Imagen")}" />`); return; }
+        const t = fixSpelling(el.innerText || "");
+        if (!t) return;
+        if (el.tagName === "H1" || (i === 0 && t.length < 130 && el.tagName !== "P")) rebuilt.push(`<h1><b>${escapeHtml(t)}</b></h1>`);
+        else if (el.tagName === "H2" || (t.length < 80 && !/[.!?]$/.test(t) && el.tagName !== "P")) rebuilt.push(`<h2><b>${escapeHtml(t)}</b></h2>`);
+        else if (el.tagName === "H3") rebuilt.push(`<h3><b>${escapeHtml(t)}</b></h3>`);
+        else rebuilt.push(`<p style="text-indent:${p.indentCm}cm; text-align:left; margin:0;">${escapeHtml(t)}</p>`);
+      });
+      if (rebuilt.length) editor.innerHTML = rebuilt.join("");
+      docTitle.value = fixSpelling(docTitle.value);
+      enforceTitleStyles();
+      persistDraft();
+      setMsg(`Aplicado ${mode.toUpperCase()} (${p.width}×${p.height} cm)`);
+    }
+
+    function buildSlidesFromEditor() {
+      enforceTitleStyles();
+      const imgs = Array.from(editor.querySelectorAll("img")).map(img => img.src).filter(Boolean);
+      const h1 = editor.querySelector("h1");
+      const baseTitle = fixSpelling((h1 && h1.innerText) || docTitle.value || "Presentación");
+      const rawBlocks = Array.from(editor.children)
+        .filter(el => el.tagName !== "IMG" && !el.querySelector("img"))
+        .map(el => fixSpelling(el.innerText || ""))
+        .filter(Boolean);
+
+      const lines = [];
+      for (const blk of rawBlocks) {
+        if (blk === baseTitle) continue;
+        const parts = blk.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+        lines.push(...(parts.length ? parts : [blk]));
+      }
+      if (!lines.length) lines.push("Contenido listo para exposición.");
+
+      const nextSlides = [];
+      for (let i = 0; i < lines.length && nextSlides.length < MAX_SLIDES; i += 5) {
+        const idx = nextSlides.length;
+        nextSlides.push({
+          title: idx === 0 ? baseTitle : `${baseTitle} (${idx + 1})`,
+          lines: lines.slice(i, i + 5),
+          image: imgs[idx % Math.max(1, imgs.length)] && imgs.length ? imgs[idx % imgs.length] : (idx === 0 && imgs[0] ? imgs[0] : "")
+        });
+      }
+      slides = nextSlides.length ? nextSlides : [{ title: baseTitle, lines: lines.slice(0, 5), image: imgs[0] || "" }];
+      currentSlide = 0;
+      renderSlidePreview();
+      persistDraft();
+      setMsg(`Generadas ${slides.length} diapositivas (5 líneas máx. por diapositiva)`);
+    }
+
+    function renderSlideHtml(sl, idx) {
+      const imgHtml = sl.image ? `<div class="slide-img-wrap"><img src="${sl.image}" alt="Imagen centrada" /></div>` : "";
+      const lis = (sl.lines || []).slice(0, 5).map(l => `<li>${escapeHtml(fixSpelling(l))}</li>`).join("");
+      return `
+        <article class="slide-canvas">
+          <h3 class="slide-title">${escapeHtml(sl.title || `Diapositiva ${idx + 1}`)}</h3>
+          <ul class="slide-lines">${lis}</ul>
+          ${imgHtml}
+          <div class="slide-foot"><span>${escapeHtml(docTitle.value || "W(tesis)")}</span><span>${idx + 1} / ${slides.length}</span></div>
+        </article>
+      `;
+    }
+
+    function renderSlidePreview() {
+      const sl = slides[currentSlide] || slides[0];
+      document.getElementById("slidePreviewMount").innerHTML = renderSlideHtml(sl, currentSlide);
+      document.getElementById("slideCounter").textContent = `Diapositiva ${currentSlide + 1} / ${slides.length} (máx. 100)`;
+      if (presOverlay.classList.contains("open")) {
+        document.getElementById("presMount").innerHTML = renderSlideHtml(sl, currentSlide);
+        document.getElementById("presCounter").textContent = `Diapositiva ${currentSlide + 1} / ${slides.length}`;
+      }
+    }
+
+    function openPresentation() {
+      if (!slides.length) buildSlidesFromEditor();
+      presOverlay.classList.add("open");
+      renderSlidePreview();
+    }
+
+    async function searchInternetImages() {
+      const q = (document.getElementById("imgQueryInput").value || "").trim();
+      const status = document.getElementById("imgSearchStatus");
+      const box = document.getElementById("imgResults");
+      if (!q) return;
+      status.textContent = "Buscando imágenes en Wikimedia Commons...";
+      box.innerHTML = "";
+      try {
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|thumbmime&iiurlwidth=400&format=json&origin=*&gsrsearch=${encodeURIComponent(q)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        const items = pages
+          .map(p => ({ title: p.title.replace(/^File:/i, ""), info: (p.imageinfo && p.imageinfo[0]) || null }))
+          .filter(x => x.info && (x.info.thumburl || x.info.url) && !/\.svg$/i.test(x.title));
+        if (!items.length) { status.textContent = "No se encontraron imágenes."; return; }
+        status.textContent = `${items.length} imágenes encontradas. Toca "Insertar" para centrarla.`;
+        box.innerHTML = items.map((it, i) => {
+          const thumb = it.info.thumburl || it.info.url;
+          const full = it.info.url || thumb;
+          return `<div class="img-card"><img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.title)}" /><button type="button" data-img-idx="${i}">Insertar</button></div>`;
+        }).join("");
+        box.querySelectorAll("[data-img-idx]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const it = items[Number(btn.getAttribute("data-img-idx"))];
+            const src = it.info.url || it.info.thumburl;
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = it.title;
+            editor.appendChild(img);
+            if (slides[currentSlide]) slides[currentSlide].image = src;
+            renderSlidePreview();
+            persistDraft();
+            document.getElementById("imgSearchModal").classList.remove("open");
+            setMsg(`Imagen centrada insertada: ${it.title}`);
+          });
+        });
+      } catch (_) {
+        status.textContent = "Error al consultar imágenes en Internet.";
+      }
+    }
+
+    function persistDraft() {
+      localStorage.setItem(DOC_KEY, JSON.stringify({
+        title: docTitle.value, mode: formatMode.value, theme: templateTheme.value, ext: exportExt.value,
+        params: getParams(), phone: waPhone.value, waFormat: waFormat.value,
+        html: editor.innerHTML, slides, currentSlide
+      }));
+      updateStats();
+    }
+
+    function loadDraft() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DOC_KEY) || "null");
+        if (!d) return;
+        if (d.title) docTitle.value = d.title;
+        if (d.mode && (PRESETS[d.mode] || d.mode === "manual")) formatMode.value = d.mode;
+        if (d.theme && THEMES[d.theme]) templateTheme.value = d.theme;
+        if (d.ext) exportExt.value = d.ext;
+        if (d.params) {
+          pWidth.value = d.params.width ?? 21.59; pHeight.value = d.params.height ?? 27.94;
+          mTop.value = d.params.top ?? 2.54; mBottom.value = d.params.bottom ?? 2.54;
+          mLeft.value = d.params.left ?? 2.54; mRight.value = d.params.right ?? 2.54;
+          pIndent.value = d.params.indentCm ?? 1.27;
+          if (d.params.font) fontFamily.value = d.params.font;
+          if (d.params.size) fontSize.value = d.params.size;
+          if (d.params.lh) lineHeight.value = d.params.lh;
+        }
+        if (d.phone) waPhone.value = d.phone;
+        if (d.waFormat) waFormat.value = d.waFormat;
+        if (d.html) editor.innerHTML = d.html;
+        if (Array.isArray(d.slides) && d.slides.length) slides = d.slides.slice(0, MAX_SLIDES);
+        currentSlide = Math.min(slides.length - 1, Math.max(0, Number(d.currentSlide) || 0));
+        applyPageGeometry(getParams());
+        applyTemplateTheme(templateTheme.value);
+        enforceTitleStyles();
+      } catch (_) {}
+    }
+
+    function getTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || "[]"); } catch (_) { return []; } }
+    function saveTrash(list) { localStorage.setItem(TRASH_KEY, JSON.stringify(list.slice(0, 25))); }
+
+    function resetDoc() {
+      if (!confirm("¿Reiniciar el documento?")) return;
+      editor.innerHTML = DEFAULT_HTML;
+      docTitle.value = "Documento";
+      slides = [{ title: "Diapositiva 1", lines: ["Escribe o distribuye tu contenido (máx. 5 líneas)."], image: "" }];
+      currentSlide = 0;
+      applySelectedFormat("apa7");
+      renderSlidePreview();
+    }
+    function deleteDoc() {
+      const txt = (editor.innerText || "").trim();
+      if (!txt && !editor.querySelector("img")) { setMsg("No hay contenido para borrar"); return; }
+      const list = getTrash();
+      list.unshift({ id: Date.now(), title: (docTitle.value || "Documento").trim(), html: editor.innerHTML, deletedAt: new Date().toLocaleString() });
+      saveTrash(list);
+      editor.innerHTML = "";
+      persistDraft();
+      setMsg("Enviado a papelera");
+    }
+    function openTrashModal() {
+      const list = getTrash();
+      const container = document.getElementById("trashList");
+      container.innerHTML = list.length ? list.map(item => `
+        <div class="trash-item">
+          <div class="trash-meta"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.deletedAt)}</small></div>
+          <button data-restore="${item.id}" class="btn-restore">Restaurar</button>
+        </div>
+      `).join("") : `<p style="color:var(--muted); margin:0;">No hay archivos borrados.</p>`;
+      container.querySelectorAll("[data-restore]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-restore"));
+          const found = getTrash().find(x => x.id === id);
+          if (!found) return;
+          docTitle.value = found.title; editor.innerHTML = found.html;
+          enforceTitleStyles(); persistDraft();
+          document.getElementById("trashModal").classList.remove("open");
+          setMsg(`Recuperado: ${found.title}`);
+        });
+      });
+      document.getElementById("trashModal").classList.add("open");
+    }
+
+    async function buildDocxBlob() {
+      enforceTitleStyles();
+      const p = getParams();
+      const cleanFont = getCleanFontName(p.font);
+      const halfPt = Math.round((parseFloat(p.size) || 12) * 2);
+      const lineSpacing = Math.round(Number(p.lh || 2) * 240);
+      const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } = window.docx;
+      const children = [];
+
+      for (const el of editor.children) {
+        const img = el.tagName === "IMG" ? el : el.querySelector("img");
+        if (img && img.src) {
+          try {
+            const res = await fetch(img.src);
+            const bytes = new Uint8Array(await res.arrayBuffer());
+            const w = Math.min(480, img.naturalWidth || 420);
+            const h = Math.round((img.naturalHeight || 260) * (w / (img.naturalWidth || 420)));
+            children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: bytes, transformation: { width: w, height: h } })] }));
+          } catch (_) {}
+          continue;
+        }
+        const t = fixSpelling(el.innerText || "");
+        if (!t) continue;
+        if (el.tagName === "H1") children.push(new Paragraph({ children: [new TextRun({ text: t, bold: true, font: cleanFont, size: halfPt })], alignment: AlignmentType.CENTER, spacing: { line: lineSpacing } }));
+        else if (el.tagName === "H2") children.push(new Paragraph({ children: [new TextRun({ text: t, bold: true, font: cleanFont, size: halfPt })], alignment: AlignmentType.LEFT, spacing: { line: lineSpacing } }));
+        else if (el.tagName === "H3") children.push(new Paragraph({ children: [new TextRun({ text: t, bold: true, italics: true, font: cleanFont, size: halfPt })], alignment: AlignmentType.LEFT, spacing: { line: lineSpacing } }));
+        else children.push(new Paragraph({ children: [new TextRun({ text: t, font: cleanFont, size: halfPt })], alignment: AlignmentType.LEFT, indent: { firstLine: Math.round(p.indentCm * 567) }, spacing: { line: lineSpacing } }));
+      }
+
+      return Packer.toBlob(new Document({
+        sections: [{ properties: { page: { size: { width: Math.round(p.width * 567), height: Math.round(p.height * 567) }, margin: { top: Math.round(p.top * 567), bottom: Math.round(p.bottom * 567), left: Math.round(p.left * 567), right: Math.round(p.right * 567) } } }, children }]
+      }));
+    }
+
+    async function buildPdfBlob() {
+      enforceTitleStyles();
+      const p = getParams();
+      return html2pdf().set({
+        margin: [p.top * 10, p.right * 10, p.bottom * 10, p.left * 10],
+        filename: `${safeBase()}.pdf`,
+        image: { type: "jpeg", quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: [p.width * 10, p.height * 10], orientation: "portrait" }
+      }).from(editor).outputPdf("blob");
+    }
+
+    async function convertTo(ext) {
+      sendFormatLabel.textContent = ext.toUpperCase();
+      sendStatusText.textContent = `Convirtiendo a ${ext.toUpperCase()}...`;
+      convertedBlob = ext === "pdf" ? await buildPdfBlob() : await buildDocxBlob();
+      convertedExt = ext;
+      convertedFilename = `${safeBase()}.${ext}`;
+      sendStatusText.textContent = `Listo: ${convertedFilename} (${Math.max(1, Math.round(convertedBlob.size / 1024))} KB).`;
+    }
+
+    async function downloadDoc() {
+      const ext = exportExt.value;
+      const blob = ext === "pdf" ? await buildPdfBlob() : await buildDocxBlob();
+      saveAs(blob, `${safeBase()}.${ext}`);
+      setMsg(`Descargado ${safeBase()}.${ext}`);
+    }
+
+    async function shareConvertedFile() {
+      if (!convertedBlob) await convertTo(waFormat.value);
+      const mime = convertedExt === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const file = new File([convertedBlob], convertedFilename, { type: mime });
+      const summary = `*${fixSpelling(docTitle.value || "Documento")}* (${convertedExt.toUpperCase()})`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ title: safeBase(), text: summary, files: [file] }); return; } catch (_) {}
+      }
+      saveAs(convertedBlob, convertedFilename);
+      const phone = (waPhone.value || "").replace(/\D+/g, "");
+      window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(summary + "\nAdjunto: " + convertedFilename)}` : `https://wa.me/?text=${encodeURIComponent(summary + "\nAdjunto: " + convertedFilename)}`, "_blank", "noopener,noreferrer");
+    }
+
+    function openWaTextOnly() {
+      const summary = `*${fixSpelling(docTitle.value || "Documento")}*\n\n${fixSpelling(editor.innerText || "").slice(0, 1800)}`;
+      const phone = (waPhone.value || "").replace(/\D+/g, "");
+      window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(summary)}` : `https://wa.me/?text=${encodeURIComponent(summary)}`, "_blank", "noopener,noreferrer");
+    }
+
+    async function shareAppLink() {
+      const url = window.location.href;
+      if (navigator.share) {
+        try { await navigator.share({ title: "W(tesis) · APA 7 / Vancouver", text: "Abre W(tesis) con 100 diapositivas, Word y PDF.", url }); setMsg("Aplicación compartida"); return; } catch (_) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); setMsg(`Enlace copiado: ${url}`); }
+    }
+
+    // Emisora
+    function stopRadio() {
+      isRadioStopped = true; mediaPlayer.pause(); mediaPlayer.removeAttribute("src"); mediaPlayer.load();
+      currentStationIdx = -1; btnToggleMiniPlay.textContent = "📻 Emisora"; btnMiniOff.style.display = "none";
+      nowPlaying.textContent = "Emisora apagada"; renderStations();
+    }
+    async function fetchStations({ query = "", country = "DO", autoPlay = false } = {}) {
+      const params = new URLSearchParams({ limit: "16", order: "votes", reverse: "true", hidebroken: "true" });
+      if (country) params.set("countrycode", country);
+      if (query) params.set("name", query);
+      try {
+        const data = await (await fetch(`https://de1.api.radio-browser.info/json/stations/search?${params}`)).json();
+        stations = (Array.isArray(data) ? data : []).filter(s => s.url_resolved && /^https?:\/\//i.test(s.url_resolved));
+        if (!stations.length && country) return fetchStations({ query, country: "", autoPlay });
+        renderStations();
+        nowPlaying.textContent = stations.length ? `${stations.length} emisoras disponibles` : "Sin emisoras";
+        if (stations.length && autoPlay) playStation(0);
+      } catch (_) { nowPlaying.textContent = "Sin conexión al sintonizador."; }
+    }
+    function renderStations() {
+      stationList.innerHTML = stations.map((s, idx) => `<button type="button" class="chip ${idx === currentStationIdx ? "active" : ""}" data-st-idx="${idx}">📻 ${escapeHtml(s.name || "Emisora")}</button>`).join("");
+      stationList.querySelectorAll("[data-st-idx]").forEach(btn => btn.addEventListener("click", () => playStation(Number(btn.getAttribute("data-st-idx")))));
+    }
+    function playStation(idx) {
+      if (!stations.length) return;
+      isRadioStopped = false; currentStationIdx = (idx + stations.length) % stations.length;
+      mediaPlayer.src = stations[currentStationIdx].url_resolved; btnMiniOff.style.display = "inline-block";
+      nowPlaying.textContent = `Al aire: ${stations[currentStationIdx].name}`; renderStations();
+      mediaPlayer.play().catch(() => {});
+    }
+    btnToggleMiniPlay.addEventListener("click", () => {
+      if (!mediaPlayer.getAttribute("src")) {
+        functionsPanel.classList.add("open"); audioDrawer.setAttribute("open", "open");
+        fetchStations({ country: countrySelect.value, autoPlay: true }); return;
+      }
+      if (mediaPlayer.paused) { isRadioStopped = false; mediaPlayer.play().catch(() => {}); btnToggleMiniPlay.textContent = "⏸ Pausar"; }
+      else { mediaPlayer.pause(); btnToggleMiniPlay.textContent = "📻 Emisora"; }
+    });
+    btnMiniOff.addEventListener("click", stopRadio);
+    document.getElementById("btnAutoTune").addEventListener("click", () => fetchStations({ query: stationSearch.value.trim(), country: countrySelect.value, autoPlay: true }));
+    document.getElementById("btnNextStation").addEventListener("click", () => stations.length ? playStation(currentStationIdx + 1) : fetchStations({ country: countrySelect.value, autoPlay: true }));
+    document.getElementById("btnSearchStations").addEventListener("click", () => fetchStations({ query: stationSearch.value.trim(), country: countrySelect.value, autoPlay: true }));
+    countrySelect.addEventListener("change", () => fetchStations({ query: stationSearch.value.trim(), country: countrySelect.value, autoPlay: false }));
+    document.getElementById("btnLoadAudioUrl").addEventListener("click", () => {
+      const url = audioUrlInput.value.trim(); if (!url) return;
+      isRadioStopped = false; currentStationIdx = -1; mediaPlayer.src = url; btnMiniOff.style.display = "inline-block";
+      mediaPlayer.play().catch(() => {}); audioUrlInput.value = "";
+    });
+    document.getElementById("audioFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      isRadioStopped = false; currentStationIdx = -1; mediaPlayer.src = URL.createObjectURL(file);
+      btnMiniOff.style.display = "inline-block"; mediaPlayer.play().catch(() => {}); e.target.value = "";
+    });
+
+    // Eventos generales
+    document.getElementById("imageFile").addEventListener("change", (e) => {
+      Array.from(e.target.files || []).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = document.createElement("img");
+          img.src = reader.result; img.alt = file.name;
+          editor.appendChild(img);
+          if (slides[currentSlide]) slides[currentSlide].image = reader.result;
+          renderSlidePreview(); persistDraft();
+          setMsg(`Imagen agregada: ${file.name}`);
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      docTitle.value = fixSpelling(file.name.replace(/\.[^.]+$/, ""));
+      const dec = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(await file.arrayBuffer()));
+      const text = [...dec.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map(m => m[1]).join(" ");
+      editor.innerHTML = text.split(/\n+/).map(p => fixSpelling(p)).filter(Boolean).map((p, i) => i === 0 ? `<h1><b>${escapeHtml(p)}</b></h1>` : `<p>${escapeHtml(p)}</p>`).join("");
+      enforceTitleStyles(); buildSlidesFromEditor(); e.target.value = "";
+    });
+
+    formatMode.addEventListener("change", () => { if (PRESETS[formatMode.value]) syncInputsToPreset(formatMode.value); applySelectedFormat(formatMode.value); });
+    templateTheme.addEventListener("change", () => applyTemplateTheme(templateTheme.value));
+    [pWidth, pHeight, mTop, mBottom, mLeft, mRight, pIndent, fontFamily, fontSize, lineHeight].forEach(el => {
+      el.addEventListener("change", () => { formatMode.value = "manual"; applyPageGeometry(getParams()); persistDraft(); });
+    });
+
+    document.getElementById("cmdApply").addEventListener("click", () => applySelectedFormat());
+    document.getElementById("cmdApplyApa").addEventListener("click", () => applySelectedFormat("apa7"));
+    document.getElementById("cmdApplyVancouver").addEventListener("click", () => applySelectedFormat("vancouver"));
+    document.getElementById("btnShareTop").addEventListener("click", shareAppLink);
+    document.getElementById("btnShareApp").addEventListener("click", shareAppLink);
+    document.getElementById("cmdDownload").addEventListener("click", downloadDoc);
+    document.getElementById("cmdReset").addEventListener("click", resetDoc);
+    document.getElementById("cmdDelete").addEventListener("click", deleteDoc);
+    document.getElementById("cmdRestore").addEventListener("click", openTrashModal);
+    document.getElementById("closeTrash").addEventListener("click", () => document.getElementById("trashModal").classList.remove("open"));
+
+    document.getElementById("btnBuildSlides").addEventListener("click", buildSlidesFromEditor);
+    document.getElementById("btnPrevSlide").addEventListener("click", () => { currentSlide = (currentSlide - 1 + slides.length) % slides.length; renderSlidePreview(); });
+    document.getElementById("btnNextSlide").addEventListener("click", () => { currentSlide = (currentSlide + 1) % slides.length; renderSlidePreview(); });
+    document.getElementById("btnAddSlide").addEventListener("click", () => {
+      if (slides.length >= MAX_SLIDES) { setMsg(`Límite de ${MAX_SLIDES} diapositivas alcanzado`); return; }
+      slides.push({ title: `Diapositiva ${slides.length + 1}`, lines: ["Nueva línea de contenido."], image: "" });
+      currentSlide = slides.length - 1; renderSlidePreview(); persistDraft();
+    });
+    document.getElementById("btnOpenPresentationTop").addEventListener("click", openPresentation);
+    document.getElementById("btnEnterPresentation").addEventListener("click", openPresentation);
+    document.getElementById("presPrev").addEventListener("click", () => { currentSlide = (currentSlide - 1 + slides.length) % slides.length; renderSlidePreview(); });
+    document.getElementById("presNext").addEventListener("click", () => { currentSlide = (currentSlide + 1) % slides.length; renderSlidePreview(); });
+    document.getElementById("presExit").addEventListener("click", () => presOverlay.classList.remove("open"));
+
+    document.getElementById("btnOpenImgSearch").addEventListener("click", () => document.getElementById("imgSearchModal").classList.add("open"));
+    document.getElementById("closeImgSearch").addEventListener("click", () => document.getElementById("imgSearchModal").classList.remove("open"));
+    document.getElementById("btnDoImgSearch").addEventListener("click", searchInternetImages);
+
+    async function openSendOptions() { sendModal.classList.add("open"); await convertTo(waFormat.value); }
+    document.getElementById("btnOpenSendModal").addEventListener("click", openSendOptions);
+    document.getElementById("btnOpenSendModalDrawer").addEventListener("click", openSendOptions);
+    document.getElementById("closeSendModal").addEventListener("click", () => sendModal.classList.remove("open"));
+    document.getElementById("optConvertPdf").addEventListener("click", () => convertTo("pdf"));
+    document.getElementById("optConvertDocx").addEventListener("click", () => convertTo("docx"));
+    document.getElementById("optShareFile").addEventListener("click", shareConvertedFile);
+    document.getElementById("optDownloadConverted").addEventListener("click", async () => { if (!convertedBlob) await convertTo(waFormat.value); saveAs(convertedBlob, convertedFilename); });
+    document.getElementById("optWaText").addEventListener("click", openWaTextOnly);
+    document.getElementById("optPrintPdf").addEventListener("click", () => window.print());
+
+    [docTitle, exportExt, waPhone, waFormat].forEach(el => el.addEventListener("change", persistDraft));
+    editor.addEventListener("input", () => { enforceTitleStyles(); persistDraft(); });
+
+    loadDraft();
+    enforceTitleStyles();
+    renderSlidePreview();
+    updateStats();
+    fetchStations({ country: "DO", autoPlay: false });
+  </script>
+</body>
+</html>
