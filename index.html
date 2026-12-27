@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>W(tesis) - Tutor Inteligente y Editor Word</title>
+    <!-- PDF.js para leer archivos PDF localmente -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <!-- html2pdf.js para exportar directamente a PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-dark: #115e59;
+            --accent: #f97316;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1.15rem;
+        }
+
+        .logo-badge {
+            background: var(--accent);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+        }
+
+        .header-tabs {
+            display: flex;
+            gap: 6px;
+            background: rgba(255,255,255,0.15);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary-dark);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Layout Principal */
+        .app-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Panel Izquierdo: Biblioteca y Carga */
+        .sidebar {
+            width: 310px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 14px;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .card h3 {
+            font-size: 0.92rem;
+            margin-bottom: 8px;
+            color: var(--primary-dark);
+        }
+
+        input[type="file"], input[type="text"], textarea, select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.88rem;
+            margin-bottom: 8px;
+            background: white;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 75px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-weight: 600;
+            font-size: 0.86rem;
+            transition: background 0.2s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+        .btn-accent:hover { background: #ea580c; }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover { background: #f1f5f9; }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+
+        .btn-whatsapp {
+            background: #25d366;
+            color: white;
+        }
+        .btn-whatsapp:hover { background: #1ebe5d; }
+
+        .btn-word {
+            background: #2b579a;
+            color: white;
+        }
+        .btn-word:hover { background: #1e4278; }
+
+        .btn-pdf {
+            background: #d32f2f;
+            color: white;
+        }
+        .btn-pdf:hover { background: #b71c1c; }
+
+        /* Lista de Tesis Guardadas */
+        .doc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .doc-item {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .doc-item.active {
+            border-color: var(--primary);
+            background: #f0fdfa;
+        }
+
+        .doc-info {
+            overflow: hidden;
+        }
+
+        .doc-title {
+            font-weight: 600;
+            font-size: 0.86rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .doc-meta {
+            font-size: 0.73rem;
+            color: var(--text-light);
+        }
+
+        /* Panel Derecho */
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            overflow: hidden;
+        }
+
+        .view-section {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .view-section.active {
+            display: flex;
+        }
+
+        /* === VISTA TUTOR === */
+        .quick-actions {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .status-badge {
+            margin-left: auto;
+            font-size: 0.78rem;
+            color: var(--primary-dark);
+            background: #ccfbf1;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 0.92rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .message.bot {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .message.user {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message strong { color: var(--primary-dark); }
+        .message.user strong { color: white; }
+
+        .citation-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #f8fafc;
+            border-left: 3px solid var(--accent);
+            font-size: 0.84rem;
+            color: #334155;
+        }
+
+        .input-bar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 10px 14px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .input-bar input {
+            margin-bottom: 0;
+            flex: 1;
+            padding: 10px 12px;
+            font-size: 0.94rem;
+        }
+
+        /* === VISTA EDITOR WORD === */
+        .word-toolbar {
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--border);
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .toolbar-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding-right: 8px;
+            border-right: 1px solid #cbd5e1;
+        }
+
+        .toolbar-group:last-child {
+            border-right: none;
+        }
+
+        .tool-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+            padding: 5px 8px;
+            font-size: 0.82rem;
+            min-width: 30px;
+            height: 30px;
+        }
+
+        .tool-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .tool-select {
+            width: auto;
+            margin-bottom: 0;
+            padding: 4px 6px;
+            font-size: 0.82rem;
+            height: 30px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .color-picker-wrap {
+            display: inline-flex;
+            align-items: center;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0 4px;
+            height: 30px;
+            font-size: 0.78rem;
+            gap: 2px;
+        }
+
+        .color-picker-wrap input[type="color"] {
+            width: 20px;
+            height: 20px;
+            border: none;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .word-export-bar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .word-export-bar input {
+            width: 220px;
+            margin-bottom: 0;
+            padding: 6px 10px;
+        }
+
+        .editor-workspace {
+            flex: 1;
+            overflow-y: auto;
+            background: #e2e8f0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .word-page {
+            background: white;
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 2.54cm; /* Márgenes APA por defecto */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            outline: none;
+            font-family: "Times New Roman", serif;
+            font-size: 12pt;
+            line-height: 1.5;
+            color: #000000;
+            overflow-wrap: break-word;
+        }
+
+        .editor-statusbar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 5px 14px;
+            font-size: 0.78rem;
+            color: var(--text-light);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Responsive para móvil */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 30vh;
+                border-right: none;
+                border-bottom: 2px solid var(--border);
+            }
+            .status-badge { display: none; }
+            .word-page {
+                width: 100%;
+                min-height: 70vh;
+                padding: 18px;
+            }
+            .editor-workspace {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <span>📘 W(tesis)</span>
+        <span class="logo-badge">100% Local</span>
+    </div>
+
+    <div class="header-tabs">
+        <button class="tab-btn active" id="tabTutor" onclick="switchView('tutor')">💬 Tutor Local</button>
+        <button class="tab-btn" id="tabWord" onclick="switchView('word')">📝 Editor Word</button>
+    </div>
+
+    <div class="header-actions">
+        <button class="btn-whatsapp" onclick="openWhatsAppDirect()">📲 WhatsApp</button>
+    </div>
+</header>
+
+<div class="app-container">
+    <!-- Panel Lateral: Aprender y Guardar Tesis -->
+    <aside class="sidebar">
+        <div class="card">
+            <h3>1. Enseñar Nueva Tesis</h3>
+            <input type="text" id="thesisTitle" placeholder="Título (ej. Tesis Hipertensión UASD)">
+            <label style="font-size: 0.78rem; color: var(--text-light); display:block; margin-bottom:3px;">Subir PDF o TXT:</label>
+            <input type="file" id="fileInput" accept=".pdf,.txt,.md">
+            <label style="font-size: 0.78rem; color: var(--text-light); display:block; margin-bottom:3px;">O pegar texto directamente:</label>
+            <textarea id="rawText" placeholder="Pega aquí el contenido o capítulos de tu tesis..."></textarea>
+            <button class="btn-primary" id="learnBtn" onclick="learnThesis()">🧠 Aprender y Guardar</button>
+            <div id="loadingStatus" style="font-size: 0.78rem; color: var(--accent); margin-top: 6px; font-weight: 600;"></div>
+        </div>
+
+        <div class="card" style="flex: 1;">
+            <h3>2. Memoria de Tesis Guardadas</h3>
+            <div id="docList" class="doc-list">
+                <p style="font-size: 0.8rem; color: var(--text-light);">No hay tesis guardadas aún.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Panel Principal -->
+    <main class="main-panel">
+
+        <!-- VISTA 1: TUTOR LOCAL -->
+        <section id="viewTutor" class="view-section active">
+            <div class="quick-actions">
+                <button class="btn-outline" onclick="explainSummary()">📝 Resumen</button>
+                <button class="btn-outline" onclick="explainKeywords()">🔑 Conceptos Clave</button>
+                <button class="btn-outline" onclick="explainStructure()">📊 Metodología</button>
+                <button class="btn-outline" onclick="sendActiveThesisToWord()">✏️ Editar en Word</button>
+                <span class="status-badge" id="activeDocBadge">Sin tesis seleccionada</span>
+            </div>
+
+            <div class="chat-area" id="chatArea">
+                <div class="message bot">
+                    <strong>¡Hola! Soy tu Tutor Local W(tesis).</strong><br>
+                    Sube una tesis en <b>PDF</b>, <b>TXT</b> o pega el texto en el panel izquierdo y pulsa <b>"Aprender y Guardar"</b>.<br><br>
+                    También puedes pulsar en <b>"Editor Word"</b> arriba para redactar o editar tu documento con todos los parámetros y descargarlo en <b>Word (.doc)</b> o <b>PDF (.pdf)</b>.
+                </div>
+            </div>
+
+            <div class="input-bar">
+                <input type="text" id="questionInput" placeholder="Haz una pregunta sobre la tesis seleccionada..." onkeypress="if(event.key==='Enter') askQuestion()">
+                <button class="btn-primary" style="width: auto; padding: 10px 18px;" onclick="askQuestion()">Preguntar</button>
+            </div>
+        </section>
+
+        <!-- VISTA 2: EDITOR WORD COMPLETO -->
+        <section id="viewWord" class="view-section">
+            <!-- Barra de Acciones y Exportación -->
+            <div class="word-export-bar">
+                <input type="text" id="docFileName" value="Mi_Documento_Wtesis" placeholder="Nombre del archivo...">
+                <button class="btn-outline" onclick="applyAPA7()" title="Times New Roman 12, Interlineado 2.0, Márgenes 2.54cm">🎓 APA 7</button>
+                <button class="btn-outline" onclick="sendActiveThesisToWord()">📥 Cargar Tesis</button>
+                <div style="margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button class="btn-word" onclick="downloadAsWord()">💾 Descargar Word</button>
+                    <button class="btn-pdf" onclick="downloadAsPDF()">📄 Descargar PDF</button>
+                </div>
+            </div>
+
+            <!-- Barra de Herramientas con todos los parámetros de edición -->
+            <div class="word-toolbar">
+                <!-- Deshacer / Rehacer -->
+                <div class="toolbar-group">
+                    <button class="tool-btn" onclick="execCmd('undo')" title="Deshacer">↩</button>
+                    <button class="tool-btn" onclick="execCmd('redo')" title="Rehacer">↪</button>
+                </div>
+
+                <!-- Estilo de párrafo / Encabezado -->
+                <div class="toolbar-group">
+                    <select class="tool-select" onchange="execCmd('formatBlock', this.value)" title="Estilo de texto">
+                        <option value="P">Párrafo</option>
+                        <option value="H1">Título 1</option>
+                        <option value="H2">Título 2</option>
+                        <option value="H3">Título 3</option>
+                        <option value="BLOCKQUOTE">Cita</option>
+                    </select>
+                </div>
+
+                <!-- Fuente y Tamaño -->
+                <div class="toolbar-group">
+                    <select class="tool-select" id="fontFamilySelect" onchange="execCmd('fontName', this.value)" title="Tipo de letra">
+                        <option value="Times New Roman" selected>Times New Roman</option>
+                        <option value="Arial">Arial</option>
+                        <option value="Calibri">Calibri</option>
+                        <option value="Georgia">Georgia</option>
+                        <option value="Verdana">Verdana</option>
+                        <option value="Tahoma">Tahoma</option>
+                        <option value="Courier New">Courier New</option>
+                        <option value="Trebuchet MS">Trebuchet MS</option>
+                    </select>
+
+                    <select class="tool-select" id="fontSizeSelect" onchange="applyFontSizePt(this.value)" title="Tamaño de fuente (pt)">
+                        <option value="9">9 pt</option>
+                        <option value="10">10 pt</option>
+                        <option value="11">11 pt</option>
+                        <option value="12" selected>12 pt</option>
+                        <option value="14">14 pt</option>
+                        <option value="16">16 pt</option>
+                        <option value="18">18 pt</option>
+                        <option value="20">20 pt</option>
+                        <option value="24">24 pt</option>
+                        <option value="28">28 pt</option>
+                    </select>
+                </div>
+
+                <!-- Formato básico -->
+                <div class="toolbar-group">
+                    <button class="tool-btn" onclick="execCmd('bold')" title="Negrita"><b>B</b></button>
+                    <button class="tool-btn" onclick="execCmd('italic')" title="Cursiva"><i>I</i></button>
+                    <button class="tool-btn" onclick="execCmd('underline')" title="Subrayado"><u>U</u></button>
+                    <button class="tool-btn" onclick="execCmd('strikeThrough')" title="Tachado"><s>S</s></button>
+                    <button class="tool-btn" onclick="execCmd('subscript')" title="Subíndice">X₂</button>
+                    <button class="tool-btn" onclick="execCmd('superscript')" title="Superíndice">X²</button>
+                </div>
+
+                <!-- Colores -->
+                <div class="toolbar-group">
+                    <label class="color-picker-wrap" title="Color de texto">
+                        A <input type="color" value="#000000" onchange="execCmd('foreColor', this.value)">
+                    </label>
+                    <label class="color-picker-wrap" title="Resaltador">
+                        🖍 <input type="color" value="#ffff00" onchange="execCmd('hiliteColor', this.value)">
+                    </label>
+                </div>
+
+                <!-- Alineación -->
+                <div class="toolbar-group">
+                    <button class="tool-btn" onclick="execCmd('justifyLeft')" title="Alinear a la izquierda">⬅</button>
+                    <button class="tool-btn" onclick="execCmd('justifyCenter')" title="Centrar">⬌</button>
+                    <button class="tool-btn" onclick="execCmd('justifyRight')" title="Alinear a la derecha">➡</button>
+                    <button class="tool-btn" onclick="execCmd('justifyFull')" title="Justificar">☰</button>
+                </div>
+
+                <!-- Listas y Sangría -->
+                <div class="toolbar-group">
+                    <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Viñetas">•≡</button>
+                    <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Lista numerada">1≡</button>
+                    <button class="tool-btn" onclick="execCmd('outdent')" title="Disminuir sangría">⇤</button>
+                    <button class="tool-btn" onclick="execCmd('indent')" title="Aumentar sangría">⇥</button>
+                </div>
+
+                <!-- Interlineado y Márgenes -->
+                <div class="toolbar-group">
+                    <select class="tool-select" id="lineHeightSelect" onchange="changeLineHeight(this.value)" title="Interlineado">
+                        <option value="1">Int. 1.0</option>
+                        <option value="1.15">Int. 1.15</option>
+                        <option value="1.5" selected>Int. 1.5</option>
+                        <option value="2">Int. 2.0 (APA)</option>
+                    </select>
+
+                    <select class="tool-select" id="marginSelect" onchange="changeMargins(this.value)" title="Márgenes de página">
+                        <option value="2.54cm" selected>Margen Normal (2.54cm)</option>
+                        <option value="1.27cm">Margen Estrecho (1.27cm)</option>
+                        <option value="1.91cm">Margen Moderado (1.9cm)</option>
+                        <option value="3cm">Margen Amplio (3cm)</option>
+                    </select>
+                </div>
+
+                <!-- Limpiar formato -->
+                <div class="toolbar-group">
+                    <button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpiar formato">🧹</button>
+                </div>
+            </div>
+
+            <!-- Área de hoja tipo Word -->
+            <div class="editor-workspace">
+                <div id="wordEditor" class="word-page" contenteditable="true" oninput="updateWordStats()">
+                    <h1 style="text-align: center;">Título del Documento</h1>
+                    <p><br></p>
+                    <p>Escribe aquí o pulsa el botón <b>"Cargar Tesis"</b> para editar el contenido de tu tesis guardada con formato profesional, aplicar <b>APA 7</b> y descargar en <b>Word</b> o <b>PDF</b>.</p>
+                </div>
+            </div>
+
+            <div class="editor-statusbar">
+                <span id="wordCountStatus">Palabras: 0 | Caracteres: 0</span>
+                <span>Guardado automático local listo para exportar</span>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // ==========================================
+    // 1. NAVEGACIÓN ENTRE PESTAÑAS
+    // ==========================================
+    let currentView = "tutor";
+
+    function switchView(view) {
+        currentView = view;
+        document.getElementById("tabTutor").classList.toggle("active", view === "tutor");
+        document.getElementById("tabWord").classList.toggle("active", view === "word");
+        document.getElementById("viewTutor").classList.toggle("active", view === "tutor");
+        document.getElementById("viewWord").classList.toggle("active", view === "word");
+        if (view === "word") updateWordStats();
+    }
+
+    // ==========================================
+    // 2. BASE DE DATOS LOCAL (IndexedDB)
+    // ==========================================
+    const DB_NAME = "WTesisTutorDB";
+    const STORE_NAME = "theses";
+    let db = null;
+    let activeThesis = null;
+    let lastBotResponse = "";
+
+    function initDB() {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+            db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+            }
+        };
+        request.onsuccess = (e) => {
+            db = e.target.result;
+            loadSavedTheses();
+        };
+        request.onerror = (e) => console.error("Error IndexedDB:", e);
+    }
+
+    function saveThesisToDB(thesis) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.add(thesis);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function getAllTheses() {
+        return new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+        });
+    }
+
+    function deleteThesisFromDB(id) {
+        return new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve();
+        });
+    }
+
+    // ==========================================
+    // 3. LECTURA DE ARCHIVOS (PDF y TXT)
+    // ==========================================
+    async function extractTextFromPDF(file) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = "";
+        const statusEl = document.getElementById("loadingStatus");
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+            statusEl.textContent = `Leyendo página ${i} de ${pdf.numPages}...`;
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const strings = content.items.map(item => item.str);
+            fullText += strings.join(" ") + "\n\n";
+        }
+        return fullText;
+    }
+
+    async function learnThesis() {
+        const titleInput = document.getElementById("thesisTitle").value.trim();
+        const fileInput = document.getElementById("fileInput").files[0];
+        const rawTextInput = document.getElementById("rawText").value.trim();
+        const statusEl = document.getElementById("loadingStatus");
+        const learnBtn = document.getElementById("learnBtn");
+
+        let finalText = rawTextInput;
+        let title = titleInput || (fileInput ? fileInput.name.replace(/\.[^/.]+$/, "") : "Tesis sin título");
+
+        if (!fileInput && !rawTextInput) {
+            alert("Por favor, sube un archivo PDF/TXT o pega el texto de la tesis.");
+            return;
+        }
+
+        try {
+            learnBtn.disabled = true;
+            statusEl.textContent = "Procesando y aprendiendo...";
+
+            if (fileInput) {
+                if (fileInput.type === "application/pdf" || fileInput.name.toLowerCase().endsWith(".pdf")) {
+                    finalText = await extractTextFromPDF(fileInput);
+                } else {
+                    finalText = await fileInput.text();
+                }
+            }
+
+            if (finalText.trim().length < 20) {
+                throw new Error("No se pudo extraer texto suficiente del documento.");
+            }
+
+            const chunks = splitIntoChunks(finalText);
+            const keywords = extractTopKeywords(finalText, 25);
+
+            const thesisObj = {
+                title: title,
+                text: finalText,
+                chunks: chunks,
+                keywords: keywords,
+                wordCount: finalText.split(/\s+/).length,
+                date: new Date().toLocaleDateString("es-DO")
+            };
+
+            const newId = await saveThesisToDB(thesisObj);
+            thesisObj.id = newId;
+
+            document.getElementById("thesisTitle").value = "";
+            document.getElementById("fileInput").value = "";
+            document.getElementById("rawText").value = "";
+            statusEl.textContent = "";
+
+            await loadSavedTheses();
+            selectThesis(thesisObj);
+            addMessage(`✅ <strong>¡Aprendizaje completado!</strong><br>He guardado la tesis <b>"${title}"</b> (${thesisObj.wordCount.toLocaleString()} palabras). Ya puedes preguntarme sobre ella o pulsar <b>"Editar en Word"</b>.`, "bot");
+
+        } catch (err) {
+            console.error(err);
+            statusEl.textContent = "";
+            alert("Error al procesar: " + err.message);
+        } finally {
+            learnBtn.disabled = false;
+        }
+    }
+
+    // ==========================================
+    // 4. PROCESAMIENTO Y MOTOR DE EXPLICACIÓN
+    // ==========================================
+    const STOP_WORDS = new Set([
+        "de","la","que","el","en","y","a","los","del","se","las","por","un","para","con","no","una","su","al","lo","como",
+        "más","pero","sus","le","ya","o","este","sí","porque","esta","entre","cuando","muy","sin","sobre","también","me",
+        "hasta","hay","donde","quien","desde","todo","nos","durante","todos","uno","les","ni","contra","otros","ese","eso",
+        "ante","ellos","e","esto","mí","antes","algunos","qué","unos","yo","otro","otras","otra","él","tanto","esa","estos",
+        "mucho","quienes","nada","muchos","cual","poco","ella","estar","estas","algunas","algo","nosotros","mi","mis","tú",
+        "te","ti","tu","tus","ellas","nosotras","vosotros","vosotras","os","mío","mía","míos","mías","fue","fueron","son","es",
+        "ser","está","están","tienen","tiene","puede","pueden","cuyo","cuya","mediante","respecto","acerca","según","traves"
+    ]);
+
+    function normalizeWord(w) {
+        return w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    }
+
+    function splitIntoChunks(text) {
+        const clean = text.replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ");
+        const paragraphs = clean.split(/\n{2,}/).map(p => p.trim()).filter(p => p.length > 40);
+        const chunks = [];
+        for (const p of paragraphs) {
+            if (p.length <= 700) {
+                chunks.push(p);
+            } else {
+                const sentences = p.match(/[^.!?]+[.!?]+/g) || [p];
+                let buffer = "";
+                for (const s of sentences) {
+                    if ((buffer + s).length > 700) {
+                        if (buffer.trim()) chunks.push(buffer.trim());
+                        buffer = s;
+                    } else {
+                        buffer += " " + s;
+                    }
+                }
+                if (buffer.trim()) chunks.push(buffer.trim());
+            }
+        }
+        return chunks.length > 0 ? chunks : [clean.substring(0, 800)];
+    }
+
+    function extractTopKeywords(text, limit = 20) {
+        const freq = {};
+        const words = text.split(/\s+/);
+        for (const raw of words) {
+            const w = normalizeWord(raw);
+            if (w.length > 4 && !STOP_WORDS.has(w)) {
+                freq[w] = (freq[w] || 0) + 1;
+            }
+        }
+        return Object.entries(freq)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, limit)
+            .map(entry => ({ word: entry[0], count: entry[1] }));
+    }
+
+    function searchRelevantChunks(query, chunks, topK = 3) {
+        const queryTokens = query.split(/\s+/)
+            .map(normalizeWord)
+            .filter(w => w.length > 2 && !STOP_WORDS.has(w));
+
+        if (queryTokens.length === 0) return chunks.slice(0, topK);
+
+        const scored = chunks.map((chunk, idx) => {
+            const wordsInChunk = chunk.split(/\s+/).map(normalizeWord);
+            let score = 0;
+            for (const qt of queryTokens) {
+                const matches = wordsInChunk.filter(w => w === qt || w.includes(qt)).length;
+                score += matches * 3;
+            }
+            if (idx < 3) score += 0.5;
+            return { chunk, score, idx };
+        });
+
+        return scored
+            .filter(item => item.score > 0.5)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, topK)
+            .map(item => item.chunk);
+    }
+
+    // ==========================================
+    // 5. INTERFAZ DEL TUTOR
+    // ==========================================
+    async function loadSavedTheses() {
+        const list = await getAllTheses();
+        const container = document.getElementById("docList");
+        container.innerHTML = "";
+
+        if (list.length === 0) {
+            container.innerHTML = `<p style="font-size: 0.8rem; color: var(--text-light);">No hay tesis guardadas aún.</p>`;
+            return;
+        }
+
+        list.forEach(t => {
+            const div = document.createElement("div");
+            div.className = "doc-item" + (activeThesis && activeThesis.id === t.id ? " active" : "");
+            div.onclick = () => selectThesis(t);
+
+            div.innerHTML = `
+                <div class="doc-info">
+                    <div class="doc-title">${t.title}</div>
+                    <div class="doc-meta">${t.wordCount.toLocaleString()} palabras • ${t.date}</div>
+                </div>
+                <button class="btn-danger" onclick="event.stopPropagation(); removeThesis(${t.id})">✕</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function selectThesis(thesis) {
+        activeThesis = thesis;
+        document.getElementById("activeDocBadge").textContent = "Activa: " + thesis.title;
+        loadSavedTheses();
+    }
+
+    async function removeThesis(id) {
+        if (!confirm("¿Eliminar esta tesis de la memoria local?")) return;
+        await deleteThesisFromDB(id);
+        if (activeThesis && activeThesis.id === id) {
+            activeThesis = null;
+            document.getElementById("activeDocBadge").textContent = "Sin tesis seleccionada";
+        }
+        loadSavedTheses();
+    }
+
+    function addMessage(htmlContent, sender) {
+        const area = document.getElementById("chatArea");
+        const div = document.createElement("div");
+        div.className = `message ${sender}`;
+        div.innerHTML = htmlContent;
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+        if (sender === "bot") {
+            lastBotResponse = div.innerText;
+        }
+    }
+
+    function ensureThesisSelected() {
+        if (!activeThesis) {
+            addMessage("⚠️ Primero sube una tesis o selecciona una de la lista izquierda.", "bot");
+            return false;
+        }
+        return true;
+    }
+
+    function explainSummary() {
+        if (!ensureThesisSelected()) return;
+        addMessage("Explícame el resumen general de la tesis.", "user");
+        const intro = activeThesis.chunks[0] || "";
+        const middle = activeThesis.chunks[Math.floor(activeThesis.chunks.length / 2)] || "";
+        const end = activeThesis.chunks[activeThesis.chunks.length - 1] || "";
+
+        addMessage(`
+            <strong>📘 Explicación Ejecutiva: ${activeThesis.title}</strong><br><br>
+            <b>1. Inicio / Planteamiento:</b>
+            <div class="citation-box">${intro}</div><br>
+            <b>2. Desarrollo Central:</b>
+            <div class="citation-box">${middle}</div><br>
+            <b>3. Cierre / Conclusión detectada:</b>
+            <div class="citation-box">${end}</div>
+        `, "bot");
+    }
+
+    function explainKeywords() {
+        if (!ensureThesisSelected()) return;
+        addMessage("¿Cuáles son los conceptos clave?", "user");
+        const tags = activeThesis.keywords.slice(0, 15)
+            .map(k => `<span style="display:inline-block; background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:12px; margin:2px; font-size:0.84rem;"><b>${k.word}</b> (${k.count})</span>`)
+            .join(" ");
+        addMessage(`<strong>🔑 Conceptos y Términos más importantes:</strong><br><br>${tags}`, "bot");
+    }
+
+    function explainStructure() {
+        if (!ensureThesisSelected()) return;
+        addMessage("Explícame la metodología y conclusiones.", "user");
+        const results = searchRelevantChunks("metodologia diseño muestra poblacion conclusion resultados objetivos", activeThesis.chunks, 3);
+        let html = `<strong>📊 Hallazgos sobre Metodología y Conclusiones:</strong><br>`;
+        results.forEach(r => html += `<div class="citation-box">${r}</div>`);
+        addMessage(html, "bot");
+    }
+
+    function askQuestion() {
+        const input = document.getElementById("questionInput");
+        const query = input.value.trim();
+        if (!query) return;
+        if (!ensureThesisSelected()) return;
+
+        addMessage(query, "user");
+        input.value = "";
+
+        const matches = searchRelevantChunks(query, activeThesis.chunks, 3);
+        if (matches.length === 0) {
+            addMessage(`No encontré un fragmento exacto que mencione <b>"${query}"</b> en <i>${activeThesis.title}</i>.`, "bot");
+            return;
+        }
+
+        let html = `<strong>📖 Fragmentos encontrados en la tesis:</strong><br>`;
+        matches.forEach((m, i) => html += `<div class="citation-box"><b>Fragmento ${i + 1}:</b> ${m}</div>`);
+        addMessage(html, "bot");
+    }
+
+    // ==========================================
+    // 6. EDITOR WORD COMPLETO (Edición + Exportación)
+    // ==========================================
+    function execCmd(command, value = null) {
+        document.getElementById("wordEditor").focus();
+        document.execCommand(command, false, value);
+        updateWordStats();
+    }
+
+    function applyFontSizePt(pt) {
+        const editor = document.getElementById("wordEditor");
+        const selection = window.getSelection();
+        if (!selection.rangeCount || selection.isCollapsed) {
+            editor.style.fontSize = pt + "pt";
+            return;
+        }
+        const span = document.createElement("span");
+        span.style.fontSize = pt + "pt";
+        try {
+            selection.getRangeAt(0).surroundContents(span);
+        } catch {
+            document.execCommand("fontSize", false, "3");
+            editor.querySelectorAll('font[size="3"]').forEach(el => {
+                el.removeAttribute("size");
+                el.style.fontSize = pt + "pt";
+            });
+        }
+        updateWordStats();
+    }
+
+    function changeLineHeight(val) {
+        document.getElementById("wordEditor").style.lineHeight = val;
+    }
+
+    function changeMargins(val) {
+        document.getElementById("wordEditor").style.padding = val;
+    }
+
+    function applyAPA7() {
+        const editor = document.getElementById("wordEditor");
+        editor.style.fontFamily = "'Times New Roman', serif";
+        editor.style.fontSize = "12pt";
+        editor.style.lineHeight = "2";
+        editor.style.padding = "2.54cm";
+        document.getElementById("fontFamilySelect").value = "Times New Roman";
+        document.getElementById("fontSizeSelect").value = "12";
+        document.getElementById("lineHeightSelect").value = "2";
+        document.getElementById("marginSelect").value = "2.54cm";
+    }
+
+    function sendActiveThesisToWord() {
+        if (!activeThesis) {
+            alert("Primero selecciona o guarda una tesis en el panel izquierdo.");
+            return;
+        }
+        const editor = document.getElementById("wordEditor");
+        const safeName = activeThesis.title.replace(/[^a-zA-Z0-9_-]/g, "_");
+        document.getElementById("docFileName").value = safeName;
+
+        const paragraphsHTML = activeThesis.chunks
+            .map(c => `<p style="text-align: justify; margin-bottom: 10pt;">${c}</p>`)
+            .join("");
+
+        editor.innerHTML = `<h1 style="text-align: center; margin-bottom: 16pt;">${activeThesis.title}</h1>${paragraphsHTML}`;
+        switchView("word");
+        updateWordStats();
+    }
+
+    function updateWordStats() {
+        const text = document.getElementById("wordEditor").innerText.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        const chars = text.length;
+        document.getElementById("wordCountStatus").textContent = `Palabras: ${words.toLocaleString()} | Caracteres: ${chars.toLocaleString()}`;
+    }
+
+    // Descargar en Word (.doc compatible con Microsoft Word y Google Docs)
+    function downloadAsWord() {
+        const editor = document.getElementById("wordEditor");
+        const fileName = (document.getElementById("docFileName").value.trim() || "Documento_Wtesis") + ".doc";
+        const margin = editor.style.padding || "2.54cm";
+        const fontFamily = editor.style.fontFamily || "'Times New Roman', serif";
+        const fontSize = editor.style.fontSize || "12pt";
+        const lineHeight = editor.style.lineHeight || "1.5";
+
+        const header = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                  xmlns:w='urn:schemas-microsoft-com:office:word'
+                  xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <title>${fileName}</title>
+                <style>
+                    @page { margin: ${margin}; }
+                    body {
+                        font-family: ${fontFamily};
+                        font-size: ${fontSize};
+                        line-height: ${lineHeight};
+                        color: #000;
+                    }
+                </style>
+            </head>
+            <body>
+        `;
+        const footer = "</body></html>";
+        const sourceHTML = header + editor.innerHTML + footer;
+
+        const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    // Descargar en PDF (.pdf)
+    function downloadAsPDF() {
+        const editor = document.getElementById("wordEditor");
+        const fileName = (document.getElementById("docFileName").value.trim() || "Documento_Wtesis") + ".pdf";
+
+        const opt = {
+            margin: 10,
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(editor).save();
+    }
+
+    // ==========================================
+    // 7. WHATSAPP DIRECTO (App + Respaldo Web)
+    // ==========================================
+    function openWhatsAppDirect() {
+        let content = "";
+        if (currentView === "word") {
+            const editorText = document.getElementById("wordEditor").innerText.trim();
+            content = editorText ? `*W(tesis) Documento:*\n\n${editorText.substring(0, 3500)}` : "";
+        } else if (lastBotResponse) {
+            content = `*W(tesis) Tutor:*\n\n${lastBotResponse.substring(0, 3500)}`;
+        }
+
+        const encoded = encodeURIComponent(content);
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+        if (isMobile) {
+            // Entra directo a la app de WhatsApp
+            window.location.href = content ? `whatsapp://send?text=${encoded}` : `whatsapp://send`;
+        } else {
+            // En PC abre directamente WhatsApp Web / Escritorio
+            window.open(content ? `https://wa.me/?text=${encoded}` : `https://wa.me/`, "_blank");
+        }
+    }
+
+    // Iniciar app
+    initDB();
+    updateWordStats();
+</script>
+
+</body>
+</html>
