@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesi — Tareas, Enfoque y Notas</title>
+  <meta name="description" content="Tesi es una aplicación web instalable de productividad personal con tareas, temporizador Pomodoro y notas rápidas." />
+  <meta name="theme-color" content="#0E7C73" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Tesi" />
+
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" href="icons/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Splash launcher -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <img src="icons/icon-192.png" alt="Icono de Tesi" class="splash-icon" />
+    <span class="splash-title">Tesi</span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <button id="brand-info-btn" class="brand-btn" type="button" title="Ver icono e información de Tesi">
+        <img src="icons/icon-192.png" alt="Icono de la aplicación Tesi" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">Tesi</h1>
+          <p class="brand-subtitle">Tareas, enfoque y notas</p>
+        </div>
+      </button>
+
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema">
+          <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button id="install-btn" class="secondary-btn" type="button" style="display: none;">Instalar</button>
+      </div>
+    </header>
+
+    <nav class="nav-bar" aria-label="Secciones principales">
+      <div class="tabs" role="tablist">
+        <button id="tab-tasks" class="tab-btn active" role="tab" aria-selected="true" data-panel="panel-tasks">
+          Tareas <span id="tasks-count" class="tab-count">0</span>
+        </button>
+        <button id="tab-focus" class="tab-btn" role="tab" aria-selected="false" data-panel="panel-focus">
+          Enfoque
+        </button>
+        <button id="tab-notes" class="tab-btn" role="tab" aria-selected="false" data-panel="panel-notes">
+          Notas <span id="notes-count" class="tab-count">0</span>
+        </button>
+      </div>
+      <span id="today-label" class="date-chip"></span>
+    </nav>
+
+    <main>
+      <!-- Tareas -->
+      <section id="panel-tasks" class="panel active" role="tabpanel" aria-labelledby="tab-tasks">
+        <div class="card">
+          <div class="progress-row">
+            <div class="progress-left">
+              <svg class="mini-ring" viewBox="0 0 44 44" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="var(--surface-subtle)" stroke-width="4" />
+                <circle id="tasks-ring" cx="22" cy="22" r="18" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" />
+              </svg>
+              <div>
+                <p id="tasks-summary-title" class="progress-title">Progreso de hoy</p>
+                <p id="tasks-summary-sub" class="progress-sub">0 de 0 completadas</p>
+              </div>
+            </div>
+            <button id="clear-completed-btn" class="ghost-btn" type="button" disabled>Limpiar hechas</button>
+          </div>
+
+          <form id="task-form" class="task-form">
+            <input id="task-input" class="input" type="text" placeholder="Añadir una nueva tarea…" autocomplete="off" required />
+            <select id="task-priority" class="select" aria-label="Prioridad">
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+              <option value="baja">Baja</option>
+            </select>
+            <button id="task-add-btn" class="primary-btn" type="submit">Añadir</button>
+          </form>
+
+          <div class="filter-row" role="group" aria-label="Filtrar tareas">
+            <button class="filter-pill active" type="button" data-filter="all">Todas</button>
+            <button class="filter-pill" type="button" data-filter="pending">Pendientes</button>
+            <button class="filter-pill" type="button" data-filter="done">Completadas</button>
+          </div>
+
+          <ul id="task-list" class="task-list"></ul>
+          <div id="tasks-empty" class="empty-state" style="display: none;">No hay tareas en esta vista.</div>
+        </div>
+      </section>
+
+      <!-- Enfoque -->
+      <section id="panel-focus" class="panel" role="tabpanel" aria-labelledby="tab-focus">
+        <div class="card timer-card">
+          <div class="mode-switch" role="group" aria-label="Modo del temporizador">
+            <button id="mode-focus" class="mode-btn active" type="button" data-mode="focus">Enfoque</button>
+            <button id="mode-short" class="mode-btn" type="button" data-mode="short">Descanso</button>
+            <button id="mode-long" class="mode-btn" type="button" data-mode="long">Pausa larga</button>
+          </div>
+
+          <div class="timer-ring-wrap">
+            <svg class="timer-svg" viewBox="0 0 224 224" aria-hidden="true">
+              <circle class="timer-track" cx="112" cy="112" r="98" />
+              <circle id="timer-progress" class="timer-progress" cx="112" cy="112" r="98" stroke-dasharray="615.75" stroke-dashoffset="0" />
+            </svg>
+            <div class="timer-center">
+              <span class="timer-status">
+                <span id="timer-dot" class="pulse-dot"></span>
+                <span id="timer-status-text">Listo</span>
+              </span>
+              <span id="timer-display" class="timer-display">25:00</span>
+              <div class="timer-adjust">
+                <button id="timer-minus-btn" class="adj-btn" type="button" aria-label="Restar 5 minutos">−</button>
+                <button id="timer-plus-btn" class="adj-btn" type="button" aria-label="Sumar 5 minutos">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timer-controls">
+            <button id="timer-toggle-btn" class="primary-btn" type="button">Iniciar</button>
+            <button id="timer-reset-btn" class="secondary-btn" type="button">Reiniciar</button>
+          </div>
+
+          <div class="focus-meta">
+            <label for="focus-task-select" style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">
+              Tarea vinculada
+            </label>
+            <select id="focus-task-select" class="select" style="width: 100%;"></select>
+            <div class="focus-stats">
+              <span id="sessions-stat">0 sesiones completadas</span>
+              <span id="minutes-stat">0 min enfocados</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notas -->
+      <section id="panel-notes" class="panel" role="tabpanel" aria-labelledby="tab-notes">
+        <div class="card">
+          <form id="note-form" class="note-composer">
+            <input id="note-title" class="input" type="text" placeholder="Título de la nota" autocomplete="off" />
+            <textarea id="note-body" class="textarea" placeholder="Escribe una idea, recordatorio o resumen rápido…"></textarea>
+            <div class="composer-footer">
+              <div class="color-dots" role="group" aria-label="Color de etiqueta">
+                <button type="button" class="color-dot-btn active" data-color="teal" style="background: var(--primary);" aria-label="Teal"></button>
+                <button type="button" class="color-dot-btn" data-color="coral" style="background: var(--coral);" aria-label="Coral"></button>
+                <button type="button" class="color-dot-btn" data-color="amber" style="background: var(--amber);" aria-label="Ámbar"></button>
+              </div>
+              <button id="note-save-btn" class="primary-btn" type="submit">Guardar nota</button>
+            </div>
+          </form>
+
+          <div class="notes-toolbar">
+            <input id="notes-search" class="input" type="search" placeholder="Buscar en notas…" />
+          </div>
+
+          <div id="notes-grid" class="notes-grid"></div>
+          <div id="notes-empty" class="empty-state" style="display: none;">No se encontraron notas.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- App Icon Modal -->
+  <div id="info-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title">Tesi — Icono y aplicación</h2>
+        <button id="modal-close-btn" class="icon-btn" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="icon-showcase">
+        <div class="icon-sample">
+          <img src="icons/icon-192.png" alt="Icono tamaño app" width="76" height="76" style="border-radius: 19px;" />
+          <span>App (76px)</span>
+        </div>
+        <div class="icon-sample">
+          <img src="icons/icon-192.png" alt="Icono tamaño dock" width="48" height="48" style="border-radius: 12px;" />
+          <span>Dock (48px)</span>
+        </div>
+        <div class="icon-sample">
+          <img src="icons/favicon.png" alt="Favicon" width="28" height="28" style="border-radius: 7px;" />
+          <span>Favicon</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);">
+        Aplicación web progresiva (PWA) lista para instalar en escritorio o móvil, con almacenamiento local y soporte sin conexión.
+      </p>
+      <div class="modal-actions">
+        <button id="replay-splash-btn" class="primary-btn" type="button">Ver animación de inicio</button>
+        <a href="icons/icon-512.png" download="tesi-icon-512.png" class="secondary-btn" style="text-decoration: none;">Descargar icono</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
