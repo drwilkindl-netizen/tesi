@@ -1,14 +1,14 @@
 {
-  "name": "Tesi — Tareas, Enfoque y Notas",
-  "short_name": "Tesi",
-  "description": "Aplicación de productividad personal con tareas, temporizador Pomodoro y notas rápidas.",
+  "name": "W(tesis) — Tutor Inteligente Local",
+  "short_name": "W(tesis)",
+  "description": "Tutor inteligente local para estudiar y consultar tesis en PDF.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#0E7C73",
-  "background_color": "#0D1514",
+  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
   "icons": [
     {
       "src": "icons/icon-192.png",
