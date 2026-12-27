@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>W(tesis) · Editor Word Auto + Biblioteca Tutor</title>
+  <!-- Librerías client-side -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-2: #10b981;
+      --border: #334155;
+      --paper: #ffffff;
+      --paper-text: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: .3px; }
+    .brand span { color: var(--accent); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, select, input[type="text"], input[type="number"] {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #06131f; font-weight: 600; border: none; }
+    button.success { background: var(--accent-2); color: #052e16; font-weight: 600; border: none; }
+
+    main {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      flex: 1;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .pane {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane-header {
+      padding: 10px 14px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .editor-wrap {
+      padding: 18px;
+      overflow: auto;
+      flex: 1;
+      background: #1f2937;
+    }
+    #docEditor {
+      background: var(--paper);
+      color: var(--paper-text);
+      min-height: 620px;
+      max-width: 816px;
+      margin: 0 auto;
+      padding: 48px 56px;
+      border-radius: 4px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.45);
+      outline: none;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 2;
+    }
+    #docEditor p { margin: 0 0 12px 0; text-indent: 1.27cm; }
+    #docEditor h1, #docEditor h2 { text-indent: 0; margin-top: 18px; }
+
+    .tutor-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overflow: auto;
+    }
+    .books-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 110px;
+      overflow: auto;
+    }
+    .book-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .chat-log {
+      flex: 1;
+      min-height: 260px;
+      max-height: 420px;
+      overflow: auto;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .msg.user { background: #1d4ed8; align-self: flex-end; max-width: 88%; }
+    .msg.bot { background: var(--card); border: 1px solid var(--border); align-self: flex-start; max-width: 96%; }
+    .ask-row { display: flex; gap: 8px; }
+    .ask-row input { flex: 1; cursor: text; }
+    .status { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">W<span>(tesis)</span> · Word Auto + Memoria de Libros</div>
+    <div class="toolbar">
+      <select id="normPreset" title="Norma automática">
+        <option value="apa7">APA 7 (TNR 12, 2.0, sangría)</option>
+        <option value="vancouver">Vancouver / Clínico (Arial 11, 1.5)</option>
+        <option value="ejecutivo">Ejecutivo (Calibri 11, 1.15)</option>
+      </select>
+      <button id="btnAutoFormat" class="primary">Editar Word en automático</button>
+      <button id="btnInsertAnswer">Insertar última respuesta</button>
+      <button id="btnExportDocx" class="success">Descargar .DOCX</button>
+      <button id="btnPrintPdf">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Panel Izquierdo: Editor tipo Word -->
+    <section class="pane">
+      <div class="pane-header">
+        <span>Documento (Vista Word)</span>
+        <div class="toolbar">
+          <input id="docTitle" type="text" value="Borrador Académico" style="width:190px; cursor:text;" />
+          <button onclick="execCmd('bold')"><b>B</b></button>
+          <button onclick="execCmd('italic')"><i>I</i></button>
+          <button onclick="execCmd('insertUnorderedList')">• Lista</button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <div id="docEditor" contenteditable="true">
+          <h1>Título del Trabajo</h1>
+          <p>Pega aquí un borrador desordenado, notas de clase o texto copiado de PDF. Pulsa <strong>Editar Word en automático</strong> para limpiar espacios, normalizar puntuación, aplicar sangría y formato según la norma elegida.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Biblioteca + Tutor Local -->
+    <section class="pane">
+      <div class="pane-header">
+        <span>Biblioteca Aprendida (IndexedDB)</span>
+        <div class="toolbar">
+          <label class="primary" style="padding:6px 10px; border-radius:6px; cursor:pointer; font-size:0.82rem;">
+            + Cargar libro (PDF/TXT/MD)
+            <input id="bookInput" type="file" accept=".pdf,.txt,.md,.html" multiple hidden />
+          </label>
+          <button id="btnClearBooks">Borrar todo</button>
+        </div>
+      </div>
+      <div class="tutor-body">
+        <div class="status" id="dbStatus">Inicializando memoria local...</div>
+        <div class="books-list" id="booksList"></div>
+
+        <div class="chat-log" id="chatLog">
+          <div class="msg bot">Carga uno o más libros (PDF, TXT o MD). Indexaré su contenido localmente y responderé citando los fragmentos más relevantes, sin enviar tus archivos a ningún servidor.</div>
+        </div>
+
+        <div class="ask-row">
+          <input id="questionInput" type="text" placeholder="Pregunta sobre lo que aprendió de tus libros..." />
+          <button id="btnAsk" class="primary">Responder</button>
+          <button id="btnWa" title="Compartir última respuesta por WhatsApp">WhatsApp</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DB_NAME = "wtesis_books_db";
+    const DB_VERSION = 1;
+    let db = null;
+    let lastBotAnswer = "";
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+
+    function execCmd(cmd) {
+      document.execCommand(cmd, false, null);
+    }
+
+    // --- IndexedDB ---
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("books")) {
+            database.createObjectStore("books", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("chunks")) {
+            const store = database.createObjectStore("chunks", { keyPath: "id", autoIncrement: true });
+            store.createIndex("bookId", "bookId", { unique: false });
+          }
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function chunkText(text, size = 700, overlap = 120) {
+      const clean = text.replace(/\s+/g, " ").trim();
+      const chunks = [];
+      let i = 0;
+      while (i < clean.length) {
+        chunks.push(clean.slice(i, i + size));
+        i += Math.max(1, size - overlap);
+      }
+      return chunks;
+    }
+
+    async function extractFileText(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (ext === "pdf") {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let out = "";
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          out += `\n[Pág. ${p}] ` + content.items.map(it => it.str).join(" ");
+        }
+        return out;
+      }
+      const raw = await file.text();
+      if (ext === "html") {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = raw;
+        return tmp.textContent || "";
+      }
+      return raw;
+    }
+
+    async function saveBook(file) {
+      const text = await extractFileText(file);
+      const chunks = chunkText(text);
+      const tx = db.transaction(["books", "chunks"], "readwrite");
+      const bookId = await new Promise((res, rej) => {
+        const r = tx.objectStore("books").add({
+          title: file.name,
+          addedAt: new Date().toISOString(),
+          chunkCount: chunks.length
+        });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const chunkStore = tx.objectStore("chunks");
+      chunks.forEach((content, idx) => {
+        chunkStore.add({ bookId, title: file.name, idx, content });
+      });
+      await new Promise((res, rej) => {
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function refreshBooksUI() {
+      const tx = db.transaction(["books", "chunks"], "readonly");
+      const books = await new Promise((res) => {
+        const r = tx.objectStore("books").getAll();
+        r.onsuccess = () => res(r.result || []);
+      });
+      const chunks = await new Promise((res) => {
+        const r = tx.objectStore("chunks").getAll();
+        r.onsuccess = () => res(r.result || []);
+      });
+      document.getElementById("dbStatus").textContent =
+        `${books.length} libro(s) guardado(s) · ${chunks.length} fragmento(s) indexados`;
+      const list = document.getElementById("booksList");
+      list.innerHTML = books.map(b =>
+        `<div class="book-chip">📘 ${escapeHtml(b.title)} <small>(${b.chunkCount})</small></div>`
+      ).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    // --- Búsqueda local sobre lo aprendido ---
+    function tokenize(q) {
+      return q.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(w => w.length >= 3);
+    }
+
+    async function answerFromBooks(question) {
+      const terms = tokenize(question);
+      const tx = db.transaction("chunks", "readonly");
+      const chunks = await new Promise((res) => {
+        const r = tx.objectStore("chunks").getAll();
+        r.onsuccess = () => res(r.result || []);
+      });
+
+      if (!chunks.length) {
+        return "Aún no tengo libros guardados en IndexedDB. Carga un PDF, TXT o MD para que pueda aprender y responder con base en él.";
+      }
+      if (!terms.length) {
+        return "Escribe una pregunta con palabras clave específicas para buscar en tus libros guardados.";
+      }
+
+      const scored = chunks.map(c => {
+        const norm = c.content.toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        let score = 0;
+        for (const t of terms) {
+          const matches = norm.split(t).length - 1;
+          score += matches * 2;
+        }
+        return { ...c, score };
+      })
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+      if (!scored.length) {
+        return `No encontré coincidencias directas para "${question}" en los ${chunks.length} fragmentos guardados.`;
+      }
+
+      const synthesis = scored.map((s, i) =>
+        `[${i + 1}] (${s.title} · frag. ${s.idx + 1})\n${s.content.slice(0, 340).trim()}...`
+      ).join("\n\n");
+
+      return `Según lo aprendido en tu biblioteca (${scored.length} coincidencia(s)):\n\n${synthesis}`;
+    }
+
+    // --- Edición automática tipo Word ---
+    function applyAutoWordFormat() {
+      const preset = document.getElementById("normPreset").value;
+      const editor = document.getElementById("docEditor");
+
+      const presets = {
+        apa7:      { font: '"Times New Roman", Times, serif', size: "12pt", lh: "2",   indent: "1.27cm" },
+        vancouver: { font: "Arial, Helvetica, sans-serif",    size: "11pt", lh: "1.5", indent: "0.6cm" },
+        ejecutivo: { font: "Calibri, Segoe UI, sans-serif",    size: "11pt", lh: "1.15",indent: "0cm" }
+      };
+      const cfg = presets[preset] || presets.apa7;
+
+      const rawText = editor.innerText || "";
+      const blocks = rawText
+        .split(/\n{2,}|\r\n{2,}/)
+        .map(b => b.replace(/[ \t]+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim())
+        .filter(Boolean);
+
+      editor.style.fontFamily = cfg.font;
+      editor.style.fontSize = cfg.size;
+      editor.style.lineHeight = cfg.lh;
+
+      editor.innerHTML = blocks.map((block, idx) => {
+        const isHeading = idx === 0 || (block.length < 75 && !/[.!?]$/.test(block));
+        if (isHeading && idx === 0) {
+          return `<h1 style="text-indent:0; text-align:center;">${escapeHtml(block)}</h1>`;
+        }
+        if (isHeading) {
+          return `<h2 style="text-indent:0;">${escapeHtml(block)}</h2>`;
+        }
+        const sentence = block.charAt(0).toUpperCase() + block.slice(1);
+        return `<p style="text-indent:${cfg.indent}; text-align:justify;">${escapeHtml(sentence)}</p>`;
+      }).join("");
+    }
+
+    // --- Exportar .DOCX real ---
+    async function exportDocx() {
+      const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = window.docx;
+      const title = (document.getElementById("docTitle").value || "Documento").trim();
+      const editor = document.getElementById("docEditor");
+      const children = [];
+
+      for (const el of editor.children) {
+        const text = (el.innerText || "").trim();
+        if (!text) continue;
+        if (el.tagName === "H1") {
+          children.push(new Paragraph({
+            text,
+            heading: HeadingLevel.HEADING_1,
+            alignment: AlignmentType.CENTER
+          }));
+        } else if (el.tagName === "H2") {
+          children.push(new Paragraph({ text, heading: HeadingLevel.HEADING_2 }));
+        } else {
+          children.push(new Paragraph({
+            children: [new TextRun(text)],
+            alignment: AlignmentType.JUSTIFIED,
+            indent: { firstLine: 720 }, // ~1.27 cm
+            spacing: { after: 200 }
+          }));
+        }
+      }
+
+      const doc = new Document({ sections: [{ children }] });
+      const blob = await Packer.toBlob(doc);
+      saveAs(blob, `${title.replace(/[^\w\-]+/g, "_")}.docx`);
+    }
+
+    function appendChat(role, text) {
+      const log = document.getElementById("chatLog");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (role === "bot") lastBotAnswer = text;
+    }
+
+    // Eventos
+    document.getElementById("btnAutoFormat").addEventListener("click", applyAutoWordFormat);
+    document.getElementById("btnExportDocx").addEventListener("click", exportDocx);
+    document.getElementById("btnPrintPdf").addEventListener("click", () => window.print());
+
+    document.getElementById("btnInsertAnswer").addEventListener("click", () => {
+      if (!lastBotAnswer) return;
+      const editor = document.getElementById("docEditor");
+      const p = document.createElement("p");
+      p.style.textIndent = "1.27cm";
+      p.textContent = lastBotAnswer;
+      editor.appendChild(p);
+    });
+
+    document.getElementById("bookInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        appendChat("user", `Cargando libro: ${f.name}`);
+        await saveBook(f);
+        appendChat("bot", `Listo: "${f.name}" quedó guardado e indexado en tu navegador.`);
+      }
+      await refreshBooksUI();
+      e.target.value = "";
+    });
+
+    document.getElementById("btnClearBooks").addEventListener("click", async () => {
+      const tx = db.transaction(["books", "chunks"], "readwrite");
+      tx.objectStore("books").clear();
+      tx.objectStore("chunks").clear();
+      await new Promise((res) => { tx.oncomplete = res; });
+      await refreshBooksUI();
+      appendChat("bot", "Biblioteca local vaciada.");
+    });
+
+    async function handleAsk() {
+      const input = document.getElementById("questionInput");
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      appendChat("user", q);
+      const ans = await answerFromBooks(q);
+      appendChat("bot", ans);
+    }
+
+    document.getElementById("btnAsk").addEventListener("click", handleAsk);
+    document.getElementById("questionInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleAsk();
+    });
+
+    document.getElementById("btnWa").addEventListener("click", () => {
+      if (!lastBotAnswer) return;
+      const url = `https://wa.me/?text=${encodeURIComponent(lastBotAnswer.slice(0, 1500))}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    openDB().then(refreshBooksUI);
+  </script>
+</body>
+</html>
